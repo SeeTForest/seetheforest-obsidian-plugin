@@ -8,7 +8,7 @@ import { verifyAtlas, verifyHostApi } from "./atlas-verification.mjs";
 export function inspectReviewPackage(verified) {
   const expected = [
     "LICENSE", "README.md", "index.js", "package.json", "solid.js", "styles.css",
-    "types/index.d.ts", "types/protected.d.ts", "types/solid.d.ts",
+    "types/index.d.ts", "types/protected.d.ts", "types/solid.d.ts", "types/network-contract.d.ts",
   ];
   const files = Object.keys(verified.protection.files);
   const workers = files.filter((name) => /^assets\/physics\.worker-[\w-]+\.js$/.test(name));

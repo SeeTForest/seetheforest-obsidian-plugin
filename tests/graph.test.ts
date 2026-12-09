@@ -43,6 +43,20 @@ const ids = () => {
   let counter = 0;
   return new Identities({}, () => String(++counter));
 };
+
+test("network payload contains only Atlas contract fields; host content remains outside the renderer", () => {
+  const index = buildGraph(fixture(), ids());
+  assert.deepEqual(Object.keys(index.graph).sort(), ["edges", "nodes"]);
+  for (const node of index.graph.nodes) {
+    assert.equal(typeof node.label, "string");
+    for (const key of ["slug", "title", "domain", "summary", "markdown", "readingMinutes", "mocs", "hasTopicMap"])
+      assert.equal(key in node, false, `${key} must not leak the Blog schema into Atlas`);
+  }
+  for (const edge of index.graph.edges)
+    assert.deepEqual(Object.keys(edge).sort(), ["id", "source", "target"]);
+  assert.ok(index.entries.size > 0);
+  assert.ok(index.targets.size > 0);
+});
 test("retains publish:false and exact MetadataCache target identity, aggregates occurrences without invented edges", () => {
   const identity = ids(),
     index = buildGraph(fixture(), identity);
@@ -55,7 +69,7 @@ test("retains publish:false and exact MetadataCache target identity, aggregates 
     target = identity.get("A/同名.md");
   assert.equal(index.occurrences.get(JSON.stringify([source, target])), 3);
   assert.equal(
-    index.graph.nodes.find((n) => n.id === target)?.incomingLinkCount,
+    index.graph.nodes.find((n) => n.id === target)?.incomingCount,
     1,
   );
   assert.notEqual(target, identity.get("B/同名.md"));

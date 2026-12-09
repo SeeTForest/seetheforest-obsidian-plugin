@@ -7,7 +7,7 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
   const bundled = await build({
     entryPoints: [fileURLToPath(new URL("../src/atlas-adapter.ts", import.meta.url))],
     bundle: true, write: false, platform: "node", format: "cjs", target: "node24",
-    external: ["solid-js", "solid-js/web", "@seetheforest/atlas/solid", "./runtime-assets"],
+    external: ["solid-js", "solid-js/web", "@seetheforest/atlas/solid", "./runtime-assets", "./network-controls"],
     define: { __ATLAS_ASSETS__: "{}" },
   });
   for (const finish of ["success", "abort", "timeout", "worker-error"] as const) {
@@ -26,8 +26,8 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
     }
     const module = { exports: {} as any };
     const requireDouble = (id: string) => {
-      if (id === "solid-js" || id === "solid-js/web") return {};
-      if (id === "@seetheforest/atlas/solid") return { ATLAS_HOST_API_VERSION: 1 };
+      if (id === "solid-js" || id === "solid-js/web" || id === "./network-controls") return {};
+      if (id === "@seetheforest/atlas/solid") return { ATLAS_NETWORK_API_VERSION: 2 };
       if (id === "./runtime-assets") return { createRuntimeAssetUrls: () => ({ layoutUrl: "blob:layout", dispose() {} }) };
       throw Error(id);
     };
@@ -40,8 +40,8 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
     const controller = new AbortController();
     const preparing = runtime.prepare({ nodes: [], edges: [] }, controller.signal);
     if (finish === "success") {
-      worker.onmessage({ data: { view: {}, seed: [] } });
-      assert.deepEqual(await preparing, { view: {}, seed: [] });
+      worker.onmessage({ data: { seed: [] } });
+      assert.deepEqual(await preparing, { seed: [] });
     } else {
       const rejected = assert.rejects(preparing, finish === "abort" ? /Cancelled/ : finish === "timeout" ? /超时/ : /线程不可用/);
       if (finish === "abort") controller.abort();
@@ -71,7 +71,7 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
       "solid-js",
       "solid-js/web",
       "@seetheforest/atlas/solid",
-      "./runtime-assets",
+      "./runtime-assets", "./network-controls",
     ],
     define: { __ATLAS_ASSETS__: "{}" },
   });
@@ -79,6 +79,9 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
   let opened: unknown;
   let context: unknown;
   let disposed = 0;
+  let actions: any;
+  let selection: unknown;
+  let controlsDisposed = 0;
   const module = { exports: {} as any };
   const requireDouble = (id: string) => {
     if (id === "solid-js")
@@ -107,7 +110,12 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
         },
       };
     if (id === "@seetheforest/atlas/solid")
-      return { ATLAS_HOST_API_VERSION: 1, KnowledgeAtlas: () => {} };
+      return { ATLAS_NETWORK_API_VERSION: 2, NetworkAtlas: () => {} };
+    if (id === "./network-controls") return { createNetworkControls: (_element: unknown, callbacks: unknown) => {
+      actions = callbacks;
+      return { canvas: {}, obstacles: () => [], inspector: () => undefined, controller() {}, assemblyState() {}, updateNodes() {},
+        selection: (node: unknown) => { selection = node; }, dispose: () => { controlsDisposed++; } };
+    }};
     if (id === "./runtime-assets")
       return {
         createRuntimeAssetUrls: () => ({
@@ -126,11 +134,12 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
   );
   const runtime = new module.exports.AtlasRuntime();
   await runtime.load();
-  const graph = { nodes: [], edges: [] };
+  const node = { id: "note:exact-id", label: "原生笔记", group: "工程" };
+  const graph = { nodes: [node], edges: [] };
   const mounted = runtime.mount(
     {},
     graph,
-    { view: {}, seed: [] },
+    { seed: [] },
     {},
     (node: unknown, event: unknown) => {
       opened = [node, event];
@@ -139,18 +148,30 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
       context = [node, event];
     },
   );
-  assert.equal(captured.host.nodeActivation, "select");
+  assert.equal(captured.data, graph);
+  assert.equal(captured.data, captured.data, "Network input identity remains stable between reads");
+  assert.equal(captured.selectedId, undefined);
   assert.equal(opened, undefined);
-  const node = { id: "note:exact-id" };
   const event = { ctrlKey: true };
-  captured.host.openNode(node, event);
+  captured.onSelect(node.id, event);
+  assert.equal(captured.selectedId, node.id);
+  assert.equal(selection, node);
+  assert.equal(opened, undefined, "Selecting a node must not open a note");
+  actions.open(node, event);
   assert.deepEqual(opened, [node, event]);
-  captured.host.contextMenu(node, event);
+  captured.onContextMenu(node.id, event);
   assert.deepEqual(context, [node, event]);
-  assert.equal(captured.host.nodeHref(node), "#note%3Aexact-id");
-  mounted.update(graph, [], {});
-  assert.equal(captured.host.nodeActivation, "select");
+  actions.edges("skeleton");
+  assert.equal(captured.edgeVisibility, "skeleton");
+  mounted.update(graph, [], { [node.id]: "#aabbcc" });
+  assert.equal(captured.data.nodes[0].color, "#aabbcc");
+  assert.equal(captured.data, captured.data);
+  assert.equal(captured.data.edges, graph.edges);
+  assert.equal((node as any).color, undefined, "Query colors do not mutate the indexed graph");
+  mounted.update({nodes: [], edges: []}, [], {});
+  assert.equal(captured.selectedId, undefined, "Filtering removes a stale selection");
   mounted.dispose();
   runtime.dispose();
   assert.equal(disposed, 1);
+  assert.equal(controlsDisposed, 1);
 });

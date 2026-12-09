@@ -19,15 +19,39 @@ Atlas 的宿主接口由组件提供，插件用它连接自己实现的 Obsidia
 ```text
 当前 Vault 的 getFiles / getFileCache / resolvedLinks / unresolvedLinks
   → MetadataCache 事实快照（可取消）
-  → 本地身份映射 + ContentGraph
+  → 本地身份映射 + NetworkData（Atlas 公共类型）
   → 明示搜索/过滤/局部深度（不限制节点上限）
-  → Worker 中调用已验签 Atlas 的布局与种子 API
-  → 原生 ItemView 内 Solid KnowledgeAtlas
+  → Worker 中调用 prepareNetworkLayout，返回 NetworkLayoutPoint[]
+  → 原生 ItemView 内 Solid NetworkAtlas + 插件自己的界面控件
   → 每实例独立的 Atlas Worker / Wasm / Pixi WebGL
   → 宿主 openFile / openLinkText
 ```
 
 ## 与 Blog 编译器的边界
+
+### 2026-12-09：对齐 Atlas 1.1.0 / Network API v2（未发布）
+
+Blog 与插件直接引用同一 Atlas 制品声明的 `NetworkData`、`NetworkNode`、`NetworkEdge`、
+`NetworkLayoutPoint`，不在插件内维护第二份 Blog `ContentGraph` 或 Atlas 接口声明。
+两者共用的是网络数据契约、布局 API 和运行组件；输入读取方式与应用语义保持各自所有权。
+
+| 层 | Blog | Obsidian 插件 |
+| --- | --- | --- |
+| 内容读取 | 文件系统、Markdown 编译与公开发布规则 | Vault / MetadataCache 的原生文件与解析链接 |
+| 内容模型 | 正文、章节、Profile、搜索及发布信息 | 文件身份、原生目标、搜索缓存、链接出现次数 |
+| 网络输入 | 将编译结果投影为 `NetworkData` | 直接构造 `NetworkData`，无 Blog 占位字段 |
+| 布局 | 构建时调用 `prepareNetworkLayout` | 原生缓存刷新后，在独立布局 Worker 中调用同一 API |
+| 显示 | `NetworkAtlas(data, layout, 配置, 事件)` | 相同组件与接口，内嵌 Worker/Wasm 离线运行 |
+| 应用界面 | 网站导航、Inspector、阅读页面 | 筛选、阅读卡、悬停提示、探索路径、原生打开与右键菜单 |
+
+插件发送给布局 Worker 的只有网络节点/边；Worker 返回布局数组，不再回传一份包含节点、边的
+`AtlasView`。文件路径、Markdown、属性、链接次数与解析上下文保留在宿主索引中，不送进渲染器。
+输入顺序、原生 ID、连线、角色、分组和入/出度保持不变；不对数值做舍入，不重新实现布局。
+
+`src/network-palette.ts` 是旧版本领域色的宿主兼容策略：目录/领域名称到主题变量的映射不属于
+Atlas 通用数学。颜色组继续通过节点 `color` 覆盖默认材质，不改变结构分组、节点权重和布局。
+`src/network-controls.ts` 接管旧组件中的应用控件，Atlas 只接收选择 ID、连线模式、遮挡元素和事件。
+全局/局部概念仅影响插件选择哪些节点与边，绝不作为 Atlas 的产品模式传入。
 
 已读 `packages/content-compiler/src/compile-content.ts` 的 `compileGraphContent`。
 它复用文件系统扫描、网站身份、链接解析和发布过滤，依赖 Node `path`，并保留
@@ -36,8 +60,8 @@ Atlas 的宿主接口由组件提供，插件用它连接自己实现的 Obsidia
 只把已确定的文件关系转换为 Atlas 的自包含结构契约。
 
 Markdown/Wiki 相对链接、别名、同名文件、中文、标题/块锚点、嵌入的目标身份由
-MetadataCache 确定。原始缓存链接仅用于标记 wiki/markdown；同一方向的混合语法关系合并时
-选择 markdown 标记，出现次数另外保留，不能据此还原原始语法或声称独立证据次数。
+MetadataCache 确定。直接使用其 resolvedLinks / unresolvedLinks，不再次逐条解析链接以推断语法种类。
+同方向关系合并，出现次数另外保留，不能据此还原原始语法或声称独立证据次数。
 Graph 是文件级视图：标题/块锚点落到所属笔记，明确阅读操作打开该笔记，不伪造章节节点。
 标签归属边是用户启用的显示关系，不冒充笔记间语义引用。
 
@@ -47,8 +71,8 @@ Graph 是文件级视图：标题/块锚点落到所属笔记，明确阅读操�
 
 ## 身份和缓存
 
-节点选择与阅读导航分离：插件显式传入 `host.nodeActivation: "select"`，节点单击或 Enter/空格
-只交给 Atlas 选中和显示详情，不调用 Obsidian 导航。卡片“阅读原文”通过 `host.openNode` 打开原生笔记；
+节点选择与阅读导航分离：Atlas 的 `onSelect` 只更新宿主 `selectedId` 与阅读卡，不调用 Obsidian 导航。
+卡片“阅读原文”通过插件自己的回调打开原生笔记；
 文本后备列表和右键“打开笔记”也属于明确的阅读操作。拖动抑制仍由 Atlas 原有逻辑负责。
 插件不检查 Atlas 私有 DOM、点击时间或事件来源来猜测动作，不改变 Blog 和其他宿主的默认行为。
 同为宿主 API v1 的旧包可能不支持此可选配置，因此构建额外检查签名包公开类型中的 `nodeActivation`，
@@ -89,7 +113,7 @@ rename 事件迁移文件/文件夹路径，保留 ID；删除清除映射，新
 运行资源全部随 `main.js` 内嵌；Atlas JS Worker/Wasm 仍是验签包的原字节，布局 Worker 使用原数据 API 构建。
 从 Base64 还原字节并创建 Blob URL 交给实例参数，不要求社区安装器下载额外资源目录。
 没有 iframe、外部网页、远程 CDN、全局 Worker 覆盖、全局 fetch 补丁或 Electron 协议劫持。
-Native host 参数显式接管 URL、history 与存储；默认 Blog 分支保持现状。
+URL、history、存储和原生导航完全属于宿主，Atlas v2 不包含 Blog 分支。
 
 `styles.css` 的主题 Token 是 Blog 现有黑曜石宿主契约的局部作用域快照；
 不复制闭源绘制和物理。Atlas 样式来自验证后的发行包。宿主尺寸使用工作区面板，
@@ -110,7 +134,7 @@ Native host 参数显式接管 URL、history 与存储；默认 Blog 分支保�
 侧栏「星图外观 → 显示标题」直接改变本面板宿主的 `data-show-titles`，不触发索引、
 prepare、mount/update、相机或图数据变更。搜索/过滤仍按原逻辑独立运行。
 
-当前签名 Atlas 0.1.7 没有标题显示公共参数，但文字位于独立 DOM 层。宿主 CSS 仅针对
+当前签名 Atlas 1.1.0 没有标题显示公共参数，但文字位于独立 DOM 层。宿主 CSS 仅针对
 该版本的 `.pixi-graph__labels` / `.pixi-graph__label` 及 `.pixi-graph__annotation`
 设置 `visibility: hidden`；不移除元素、不使用 display:none，
 保留文字测量几何，避免改变布局和命中计算输入。隐藏后画布文字不再进入键盘焦点，

@@ -1,9 +1,14 @@
 import { createComponent, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import * as atlas from "@seetheforest/atlas/solid";
-import type { AtlasView, ForestLayoutSeed } from "@seetheforest/atlas";
-import type { ContentGraph, GraphNode } from "./graph";
-import type { JSX } from "solid-js";
+import type {
+  NetworkData,
+  NetworkNode,
+  NetworkLayoutPoint,
+  NetworkAtlasProps,
+} from "@seetheforest/atlas";
+import { paletteAssignments } from "./network-palette";
+import { createNetworkControls } from "./network-controls";
 import {
   createRuntimeAssetUrls,
   type EmbeddedRuntimeAssets,
@@ -11,37 +16,19 @@ import {
 } from "./runtime-assets";
 
 declare const __ATLAS_ASSETS__: EmbeddedRuntimeAssets;
-interface HostRuntime {
-  ATLAS_HOST_API_VERSION: number;
-  KnowledgeAtlas(this: void, props: {
-    initialView: AtlasView;
-    graph: ContentGraph;
-    layoutSeed: ForestLayoutSeed[];
-    immersive: boolean;
-    host: {
-      nodeActivation: "select";
-      runtimeAssets: { workerUrl: string; wasmUrl: string };
-      openNode(node: GraphNode, event: MouseEvent | KeyboardEvent): void;
-      nodeHref(node: GraphNode): string;
-      contextMenu(node: GraphNode, event: MouseEvent): void;
-      nodeColors: Record<string, string>;
-    };
-  }): JSX.Element;
-}
-
 /** The only runtime Atlas import. No upstream source links or artifact rewriting. */
 export class AtlasRuntime {
   private disposed = false;
   private resources?: RuntimeAssetUrls;
   private assets?: { workerUrl: string; wasmUrl: string };
   private layoutUrl = "";
-  private api = atlas as unknown as HostRuntime;
+  private api = atlas;
   async load(): Promise<void> {
     if (this.disposed) throw new Error("Atlas 已卸载。");
     if (this.resources) return;
-    if (this.api.ATLAS_HOST_API_VERSION !== 1)
+    if (this.api.ATLAS_NETWORK_API_VERSION !== 2)
       throw new Error(
-        "Atlas 签名制品不含本地宿主接口 v1，请安装匹配版本的完整插件包。",
+        "Atlas 签名制品不含通用网络接口 v2，请安装匹配版本的完整插件包。",
       );
     this.resources = createRuntimeAssetUrls(__ATLAS_ASSETS__);
     this.layoutUrl = this.resources.layoutUrl;
@@ -51,9 +38,9 @@ export class AtlasRuntime {
     };
   }
   prepare(
-    graph: ContentGraph,
+    graph: NetworkData,
     signal: AbortSignal,
-  ): Promise<{ view: AtlasView; seed: ForestLayoutSeed[] }> {
+  ): Promise<{ seed: NetworkLayoutPoint[] }> {
     return new Promise((resolve, reject) => {
       if (signal.aborted) {
         reject(new DOMException("Cancelled", "AbortError"));
@@ -80,7 +67,9 @@ export class AtlasRuntime {
         reject(new Error("布局计算超时，请缩小可见范围后重试。"));
       }, 120000);
       signal.addEventListener("abort", abort, { once: true });
-      worker.onmessage = (event: MessageEvent<{ error?: string; view: AtlasView; seed: ForestLayoutSeed[] }>) => {
+      worker.onmessage = (
+        event: MessageEvent<{ error?: string; seed: NetworkLayoutPoint[] }>,
+      ) => {
         cleanup();
         if (event.data.error) reject(new Error(event.data.error));
         else resolve(event.data);
@@ -93,59 +82,127 @@ export class AtlasRuntime {
         worker.postMessage(graph);
       } catch (error) {
         cleanup();
-        reject(error instanceof Error ? error : new Error("Atlas 布局消息发送失败。"));
+        reject(
+          error instanceof Error
+            ? error
+            : new Error("Atlas 布局消息发送失败。"),
+        );
       }
     });
   }
   mount(
     element: HTMLElement,
-    graph: ContentGraph,
-    prepared: { view: AtlasView; seed: ForestLayoutSeed[] },
+    graph: NetworkData,
+    prepared: { seed: NetworkLayoutPoint[] },
     colors: Record<string, string>,
-    openNode: (node: GraphNode, event: MouseEvent | KeyboardEvent) => void,
-    contextMenu: (node: GraphNode, event: MouseEvent) => void,
+    openNode: (node: NetworkNode, event: MouseEvent | KeyboardEvent) => void,
+    contextMenu: (node: NetworkNode, event: MouseEvent) => void,
   ) {
     if (!this.assets) throw new Error("Atlas 运行资源尚未就绪。");
-    const [source, update] = createSignal({
-      graph,
-      seed: prepared.seed,
-      colors,
+    const snapshot = (
+      graph: NetworkData,
+      seed: NetworkLayoutPoint[],
+      colors: Record<string, string>,
+    ) => {
+      const groups = [...new Set(graph.nodes.map((n) => n.group ?? ""))].sort();
+      return {
+        graph,
+        seed,
+        nodes: new Map(graph.nodes.map((node) => [node.id, node])),
+        linked: new Set(
+          graph.edges.flatMap((edge) => [edge.source, edge.target]),
+        ),
+        groups,
+        palette: paletteAssignments(groups),
+        labels: Object.fromEntries(
+          groups.map((group) => [group, group.replace(/^\d+-/u, "")]),
+        ),
+        data: Object.keys(colors).length
+          ? {
+              nodes: graph.nodes.map((node) =>
+                colors[node.id] ? { ...node, color: colors[node.id] } : node,
+              ),
+              edges: graph.edges,
+            }
+          : graph,
+      };
+    };
+    const [source, update] = createSignal(
+      snapshot(graph, prepared.seed, colors),
+    );
+    const [selected, setSelected] = createSignal<string>();
+    const [edgeMode, setEdgeMode] = createSignal<"none" | "skeleton" | "all">(
+      "all",
+    );
+    const controls = createNetworkControls(element, {
+      select: selectNode,
+      edges: setEdgeMode,
+      open: openNode,
     });
-    const initialView = prepared.view;
+    function selectNode(id: string | undefined) {
+      const current = source();
+      const node = id === undefined ? undefined : current.nodes.get(id);
+      controls.selection(node, id !== undefined && current.linked.has(id));
+      setSelected(node?.id);
+    }
+    const props: NetworkAtlasProps = {
+      get data() {
+        return source().data;
+      },
+      get layout() {
+        return source().seed;
+      },
+      get selectedId() {
+        return selected();
+      },
+      get edgeVisibility() {
+        return edgeMode();
+      },
+      get paletteGroups() {
+        return source().groups;
+      },
+      get paletteAssignments() {
+        return source().palette;
+      },
+      get groupLabels() {
+        return source().labels;
+      },
+      labelLimit: 24,
+      runtimeAssets: this.assets,
+      labelObstacles: controls.obstacles,
+      selectionObstacle: controls.inspector,
+      onSelect: selectNode,
+      onHover: (id) =>
+        controls.hover(id === undefined ? undefined : source().nodes.get(id)),
+      onContextMenu: (id, event) => {
+        const node = source().nodes.get(id);
+        if (node) contextMenu(node, event);
+      },
+      onController: controls.controller,
+      onAssemblyState: (state, message) =>
+        controls.assemblyState(state, message),
+    };
     const dispose = render(
-      () =>
-        createComponent(this.api.KnowledgeAtlas, {
-          initialView,
-          get graph() {
-            return source().graph;
-          },
-          get layoutSeed() {
-            return source().seed;
-          },
-          immersive: true,
-          host: {
-            // Node selection stays in Atlas; explicit reading links navigate.
-            nodeActivation: "select",
-            runtimeAssets: this.assets!,
-            openNode,
-            nodeHref: (node) => `#${encodeURIComponent(node.id)}`,
-            contextMenu,
-            get nodeColors() {
-              return source().colors;
-            },
-          },
-        }),
-      element,
+      () => createComponent(this.api.NetworkAtlas, props),
+      controls.canvas,
     );
     return {
       update: (
-        next: ContentGraph,
-        seed: ForestLayoutSeed[],
+        next: NetworkData,
+        seed: NetworkLayoutPoint[],
         colors: Record<string, string>,
-      ) => update({ graph: next, seed, colors }),
-      dispose,
+      ) => {
+        update(snapshot(next, seed, colors));
+        controls.updateNodes(source().nodes);
+        selectNode(selected());
+      },
+      dispose: () => {
+        dispose();
+        controls.dispose();
+      },
     };
   }
+
   dispose(): void {
     this.disposed = true;
     this.assets = undefined;

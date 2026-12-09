@@ -1,35 +1,10 @@
-/** Public structural input, not a renderer or a Markdown parser. */
-export interface GraphNode {
-  id: string;
-  slug: string;
-  title: string;
-  domain: string;
-  sections?: string[];
-  tags: string[];
-  mocs: string[];
-  featured: boolean;
-  isMoc: boolean;
-  hasTopicMap: boolean;
-  summary: string;
-  structuralRole: "moc" | "core" | "bridge" | "regular";
-  navigationReasons: string[];
-  readingMinutes: number;
-  incomingLinkCount: number;
-  outgoingLinkCount: number;
-}
-export interface GraphEdge {
-  id: string;
-  source: string;
-  target: string;
-  kind: "wiki" | "markdown";
-  label: string;
-}
-export interface ContentGraph {
-  schemaVersion: string;
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-  topicMaps: [];
-}
+import type {
+  NetworkData,
+  NetworkNode,
+  NetworkEdge,
+} from "@seetheforest/atlas";
+// Atlas owns the shared contract; Obsidian owns ingestion and host metadata.
+export type { NetworkData, NetworkNode } from "@seetheforest/atlas";
 export interface VaultEntry {
   path: string;
   title: string;
@@ -42,21 +17,23 @@ export interface Snapshot {
   files: VaultEntry[];
   resolved: Record<string, Record<string, number>>;
   unresolved: Record<string, Record<string, number>>;
-  linkKinds?: Record<string, "wiki" | "markdown">;
 }
 export type Target =
   | { kind: "file"; path: string }
   | { kind: "unresolved"; link: string; source: string }
   | { kind: "tag"; tag: string };
 export interface IndexedGraph {
-  graph: ContentGraph;
+  graph: NetworkData;
   targets: Map<string, Target>;
   entries: Map<string, VaultEntry>;
   occurrences: Map<string, number>;
 }
 
 export class Identities {
-  readonly paths: Record<string, string> = Object.create(null) as Record<string, string>;
+  readonly paths: Record<string, string> = Object.create(null) as Record<
+    string,
+    string
+  >;
   constructor(
     saved: unknown = {},
     private makeId: () => string = () => crypto.randomUUID(),
@@ -99,8 +76,8 @@ export function buildGraph(snapshot: Snapshot, ids: Identities): IndexedGraph {
   const targets = new Map<string, Target>();
   const entries = new Map<string, VaultEntry>();
   const occurrences = new Map<string, number>();
-  const nodes = new Map<string, GraphNode>();
-  const edgeMap = new Map<string, GraphEdge>();
+  const nodes = new Map<string, NetworkNode>();
+  const edgeMap = new Map<string, NetworkEdge>();
   const byPath = new Map(snapshot.files.map((file) => [file.path, file]));
   ids.reconcile(new Set(byPath.keys()));
   for (const file of snapshot.files) {
@@ -112,37 +89,22 @@ export function buildGraph(snapshot: Snapshot, ids: Identities): IndexedGraph {
     nodes.set(
       id,
       node(id, file.title, {
-        domain:
+        group:
           typeof file.properties.domain === "string" &&
           file.properties.domain.trim()
             ? file.properties.domain
             : parts.length > 1
               ? parts[0]!
               : "未分类",
-        sections: parts.slice(1, -1),
-        tags: file.tags,
-        isMoc,
-        structuralRole: isMoc ? "moc" : "regular",
-        featured: file.properties.featured === true,
+        groups: parts.slice(1, -1),
+        role: isMoc ? "hub" : "regular",
+        prominent: file.properties.featured === true,
       }),
     );
   }
-  function addEdge(
-    source: string,
-    target: string,
-    label: string,
-    count: number,
-  ) {
+  function addEdge(source: string, target: string, count: number) {
     const id = JSON.stringify([source, target]);
-    const sourcePath = targets.get(source);
-    const targetPath = targets.get(target);
-    const kind =
-      sourcePath?.kind === "file" && targetPath?.kind === "file"
-        ? (snapshot.linkKinds?.[
-            JSON.stringify([sourcePath.path, targetPath.path])
-          ] ?? "wiki")
-        : "wiki";
-    edgeMap.set(id, { id, source, target, label, kind });
+    edgeMap.set(id, { id, source, target });
     occurrences.set(id, (occurrences.get(id) ?? 0) + count);
   }
   for (const file of snapshot.files) {
@@ -151,8 +113,7 @@ export function buildGraph(snapshot: Snapshot, ids: Identities): IndexedGraph {
     for (const [path, count] of Object.entries(
       snapshot.resolved[file.path] ?? {},
     )) {
-      if (byPath.has(path) && count > 0)
-        addEdge(source, ids.get(path), "Obsidian 已解析链接", count);
+      if (byPath.has(path) && count > 0) addEdge(source, ids.get(path), count);
     }
     for (const [link, count] of Object.entries(
       snapshot.unresolved[file.path] ?? {},
@@ -161,21 +122,19 @@ export function buildGraph(snapshot: Snapshot, ids: Identities): IndexedGraph {
       // Source context is essential: two relative unresolved targets may differ.
       const id = `missing:${JSON.stringify([source, link])}`;
       targets.set(id, { kind: "unresolved", source: file.path, link });
-      nodes.set(id, node(id, link, { domain: "未解析链接" }));
-      addEdge(source, id, "未解析链接", count);
+      nodes.set(id, node(id, link, { group: "未解析链接" }));
+      addEdge(source, id, count);
     }
     for (const tag of new Set(file.tags)) {
       const id = `tag:${tag}`;
       targets.set(id, { kind: "tag", tag });
-      nodes.set(id, node(id, tag, { domain: "标签" }));
-      addEdge(source, id, "标签归属", 1);
+      nodes.set(id, node(id, tag, { group: "标签" }));
+      addEdge(source, id, 1);
     }
   }
-  const graph: ContentGraph = {
-    schemaVersion: "obsidian-local-1",
+  const graph: NetworkData = {
     nodes: [...nodes.values()],
     edges: [...edgeMap.values()],
-    topicMaps: [],
   };
   countRelations(graph);
   return { graph, targets, entries, occurrences };
@@ -184,29 +143,21 @@ export function buildGraph(snapshot: Snapshot, ids: Identities): IndexedGraph {
 function node(
   id: string,
   title: string,
-  extra: Partial<GraphNode> = {},
-): GraphNode {
+  extra: Partial<NetworkNode> = {},
+): NetworkNode {
   return {
     id,
-    slug: id,
-    title,
-    domain: "未分类",
-    tags: [],
-    mocs: [],
-    featured: false,
-    isMoc: false,
-    hasTopicMap: false,
-    summary: "",
-    structuralRole: "regular",
-    navigationReasons: [],
-    readingMinutes: 0,
-    incomingLinkCount: 0,
-    outgoingLinkCount: 0,
+    label: title,
+    group: "未分类",
+    role: "regular",
+    prominent: false,
+    incomingCount: 0,
+    outgoingCount: 0,
     ...extra,
   };
 }
 
-function countRelations(graph: ContentGraph): void {
+function countRelations(graph: NetworkData): void {
   const incoming = new Map<string, Set<string>>(),
     outgoing = new Map<string, Set<string>>();
   for (const edge of graph.edges) {
@@ -216,8 +167,9 @@ function countRelations(graph: ContentGraph): void {
     outgoing.get(edge.source)!.add(edge.target);
   }
   for (const n of graph.nodes) {
-    n.incomingLinkCount = incoming.get(n.id)?.size ?? 0;
-    n.outgoingLinkCount = outgoing.get(n.id)?.size ?? 0;
+    n.incomingCount = incoming.get(n.id)?.size ?? 0;
+    n.outgoingCount = outgoing.get(n.id)?.size ?? 0;
+    n.accessibilityLabel = `${n.label}，${(n.group ?? "").replace(/^\d+-/u, "")}，${n.incomingCount + n.outgoingCount} 条关系`;
   }
 }
 
@@ -234,7 +186,7 @@ export function projectGraph(
   options: FilterOptions,
   matches: (entry: VaultEntry) => boolean,
   centerId?: string,
-): ContentGraph {
+): NetworkData {
   let nodes = index.graph.nodes.filter((n) => {
     const target = index.targets.get(n.id)!;
     if (target.kind === "tag") return options.tags;
@@ -276,11 +228,9 @@ export function projectGraph(
     const linked = new Set(edges.flatMap((e) => [e.source, e.target]));
     nodes = nodes.filter((n) => linked.has(n.id));
   }
-  const graph: ContentGraph = {
-    schemaVersion: index.graph.schemaVersion,
+  const graph: NetworkData = {
     nodes: nodes.map((n) => ({ ...n })),
     edges,
-    topicMaps: [],
   };
   countRelations(graph);
   return graph;

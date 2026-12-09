@@ -26,7 +26,8 @@ supported. Some controls currently use Chinese labels. The plugin complements
 the native Graph view; it does not implement every advanced native Graph option.
 
 The current source is **0.1.3**, adding per-panel title visibility controls.
-Atlas remains pinned to **0.1.7**. Release assets and the community listing have
+The current development workspace uses signed **Atlas 1.1.0 / Network API v2**;
+this architecture migration is **not published**. Release assets and the community listing have
 independent update/review states; a source version alone does not confirm either.
 
 If the plugin is not available in your client's community search, download `main.js`, `manifest.json` and
@@ -114,7 +115,8 @@ Build-time dependency retrieval is separate from plugin runtime behavior.
 2026-10-11：0.1.1 已正式发行，用户已完成社区条目 Publish，
 [公开条目](https://community.obsidian.md/plugins/seetheforest-atlas) 已可访问；客户端搜索可见性另行确认。
 0.1.2 已发行并增加大图初始化提示；当前源码 0.1.3 增加独立面板标题开关，
-Atlas 仍为 0.1.7；验证范围见 `docs/validation.md`。
+开发工作区已对齐 Atlas 1.1.0 的通用网络 API；本次尚未发布，历史发行验证不能替代此次验收。
+架构说明见 [architecture.md](docs/architecture.md)，验证范围见 [validation.md](docs/validation.md)。
 以 Release 页面确认可下载版本，以社区条目确认审核状态，不把本地测试当成新版官方复审通过。
 
 首个发行版本为 **插件 0.1.0 + Atlas 0.1.7**，仅支持桌面 Obsidian 1.11.7 及以上。
@@ -211,7 +213,7 @@ npm run package
 ```
 
 首次运行准备脚本只依赖 Node 内建模块及系统 tar，之后才能安装 `file:vendor/atlas.tgz`。
-当前锁为已验签的正式 Atlas 0.1.7；私有 Release 下载与本地准备步骤见 [CI 说明](docs/ci.md)。
+当前开发锁为已验签的正式 Atlas 1.1.0；下载与本地准备步骤见 [CI 说明](docs/ci.md)。
 验签不读取私钥；签名私钥只由上游获授权的发布流程使用。
 
 在经授权的隔离副本中更换同路径 `vendor/atlas.tgz` 时，还必须显式运行
@@ -253,7 +255,7 @@ npm run package
 当前源码采用“先选择，后阅读”：单击节点或对节点按 Enter/空格只选中并显示 Atlas 详情卡片，不切换笔记标签。
 点击卡片“阅读原文”、文本后备列表中的笔记按钮，或右键“打开笔记”才打开原生阅读标签；
 重复阅读复用该视图的阅读标签，保留星图以便返回。修饰键仅在明确的打开操作中交给 Obsidian `Keymap.isModEvent`。
-此行为需要支持 `host.nodeActivation: "select"` 的签名 Atlas 包；当前正式 0.1.7 已包含该接口。
+当前开发版使用 Network API v2：`onSelect` 更新选中状态，阅读卡独立调用原生打开操作。
 历史 0.1.7-obsidian.4-gates 候选仍有单击直接打开问题，不应再用它验证此行为。
 未解析链接在明确的打开操作后先显示确认，再交给 Obsidian 打开或创建。
 加载和索引过程不会创建笔记。标签节点进入标签过滤。

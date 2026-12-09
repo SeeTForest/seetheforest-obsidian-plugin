@@ -19,6 +19,7 @@
     "verify:package": "node scripts/verify-package.mjs",
     "verify:review-inputs": "node scripts/verify-review-inputs.mjs",
     "verify:installed-runtime": "node scripts/verify-installed-runtime.mjs",
+    "verify:network-browser": "node scripts/verify-network-browser.mjs",
     "package": "npm run build && npm run verify:package && node scripts/package.mjs"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "eslint-plugin-obsidianmd": "0.4.2",
     "fflate": "0.8.2",
     "obsidian": "1.13.0",
+    "playwright-core": "1.62.0",
     "tsx": "4.23.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.1"

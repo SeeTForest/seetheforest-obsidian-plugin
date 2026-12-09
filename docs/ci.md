@@ -225,3 +225,16 @@ Obsidian request/requestUrl；被捕获后吞掉的访问尝试也会使验证�
 Actions SHA 另经各自官方仓库 `git ls-remote` 核对 Tag。
 [Obsidian 开发者政策](https://docs.obsidian.md/community-directory/developer-policies)
 仍需在正式提交前再核验；本 CI 不代表官方接受闭源依赖。
+
+## 通用网络接口迁移验证（2026-12-09，未发布）
+
+当前开发锁为签名 Atlas 1.1.0，要求 `ATLAS_NETWORK_API_VERSION = 2`、`NetworkAtlas`、
+`NetworkData`、`NetworkLayoutPoint` 与 `prepareNetworkLayout`。旧宿主 v1 制品会被门禁拒绝。
+生产包精确白名单新增公共 `types/network-contract.d.ts`，其余源码、调试和 Wasm 泄漏门禁保持。
+
+除 `npm run ci:full`，使用 `npm run verify:network-browser` 执行真实浏览器回归。
+默认使用本机 Edge；其他环境通过 `CHROMIUM_PATH` 指定已安装的 Chromium 可执行文件。
+此命令只使用合成数据、本地 HTTP 与已验签内嵌资源，不下载浏览器、不读取 Vault、不发布。
+回执及截图进入 `artifacts/validation/network-browser/`。测试包含旧 0.1.7 的 50 节点精确布局金样、
+1200×800 / 800×650 两种面板、悬停、选择/阅读分离、键盘、标题显隐、拖动回稳与生成控制。
+浏览器验证不等同于真实 Obsidian 验收；真实测试库仍遵守既有关闭/禁用后替换三文件规则。

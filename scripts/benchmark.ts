@@ -16,7 +16,7 @@ const verified = await verifyAtlas(...["atlas.tgz", "atlas.sig", "atlas-public.p
 for (const [name, digest] of Object.entries(verified.protection.files))
   if (hash(await readFile(path.join(root, "node_modules/@seetheforest/atlas", name))) !== digest)
     throw Error("Benchmark installed Atlas differs from the verified input");
-const { selectForestAtlasView, compileForestLayoutSeed } = await import("@seetheforest/atlas");
+const { prepareNetworkLayout } = await import("@seetheforest/atlas");
 const rows = [];
 for (const size of [50, 500, 4096]) {
   const snapshot: Snapshot = {
@@ -42,19 +42,15 @@ for (const size of [50, 500, 4096]) {
   );
   const ingestMs = performance.now() - start;
   const layoutStart = performance.now();
-  const view = selectForestAtlasView(graph);
+  const seed = prepareNetworkLayout(graph);
   const layoutMs = performance.now() - layoutStart;
-  const seedStart = performance.now();
-  const seed = compileForestLayoutSeed(view);
-  const seedMs = performance.now() - seedStart;
-  if (view.nodes.length !== size || seed.length !== size)
+  if (seed.length !== size)
     throw Error("Node loss");
   const row = {
     size,
     edges: graph.edges.length,
     ingestMs: Math.round(ingestMs),
     layoutMs: Math.round(layoutMs),
-    seedMs: Math.round(seedMs),
     heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
   };
   rows.push(row);

@@ -5,10 +5,13 @@ export const hash = (value) => createHash("sha256").update(value).digest("hex");
 // Shared by build and CI preflight; only inspect the verified public contract.
 export function verifyHostApi(verified) {
   const types = verified.read("types/solid.d.ts").toString();
-  if (!["ATLAS_HOST_API_VERSION", "runtimeAssets?:", "host?:"].every((field) => types.includes(field)))
-    throw Error("Atlas signed baseline has no native host API v1. A reviewed, signed upstream release is required; refusing an unusable plugin package.");
-  if (!types.includes("nodeActivation?"))
-    throw Error("Atlas signed release lacks host.nodeActivation. A signed select-before-read candidate is required; refusing conflicting node navigation.");
+  const contract = verified.read("types/network-contract.d.ts").toString();
+  const data = verified.read("types/index.d.ts").toString();
+  if (!types.includes("ATLAS_NETWORK_API_VERSION = 2") || !types.includes("function NetworkAtlas("))
+    throw Error("Atlas signed release must provide network API v2.");
+  for (const field of ["interface NetworkData", "interface NetworkLayoutPoint", "runtimeAssets?:", "onSelect?", "onContextMenu?", "selectionObstacle?", "nodeColors?"])
+    if (!contract.includes(field)) throw Error(`Atlas network API v2 is missing ${field}`);
+  if (!data.includes("prepareNetworkLayout")) throw Error("Atlas network API v2 lacks prepareNetworkLayout");
 }
 export async function verifyAtlas(archive, signature, key, lock) {
   const [bytes, sig, pem] = await Promise.all([

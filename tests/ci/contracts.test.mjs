@@ -31,11 +31,13 @@ test("source dependency projection removes only Atlas and leaves original locks 
   assert.throws(() => publicDependencyLock(pkg, lock), /public npm registry/);
 });
 
-test("host contract fails closed for baseline and pre-selection Atlas", () => {
+test("network contract rejects legacy or incomplete Atlas packages", () => {
   const verified = (types) => ({ read: () => Buffer.from(types) });
-  assert.throws(() => verifyHostApi(verified("")), /host API v1/);
-  assert.throws(() => verifyHostApi(verified("ATLAS_HOST_API_VERSION runtimeAssets?: host?:")), /nodeActivation/);
-  assert.doesNotThrow(() => verifyHostApi(verified("ATLAS_HOST_API_VERSION runtimeAssets?: host?: nodeActivation?")));
+  assert.throws(() => verifyHostApi(verified("ATLAS_HOST_API_VERSION host?:")), /network API v2/);
+  assert.throws(() => verifyHostApi(verified("ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas(")), /missing interface NetworkData/);
+  const complete = "ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas( interface NetworkData interface NetworkLayoutPoint runtimeAssets?: onSelect? onContextMenu? selectionObstacle? nodeColors? prepareNetworkLayout";
+  assert.doesNotThrow(() => verifyHostApi(verified(complete)));
+  assert.throws(() => verifyHostApi(verified(complete.replace("prepareNetworkLayout", ""))), /prepareNetworkLayout/);
 });
 
 test("manifest, version map, dependency and license drift are rejected", async () => {

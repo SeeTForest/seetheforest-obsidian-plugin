@@ -187,33 +187,14 @@ assert.ok(
 );
 
 const graph = {
-  schemaVersion: "obsidian-local-1",
-  topicMaps: [],
-  nodes: ["入口", "科学/光", "生活/光"].map((title, i) => ({
-    id: `fixture-${i}`,
-    slug: `fixture-${i}`,
-    title,
-    domain: "合成验证",
-    tags: [],
-    mocs: [],
-    featured: false,
-    isMoc: i === 0,
-    hasTopicMap: false,
-    summary: "",
-    structuralRole: i === 0 ? "moc" : "regular",
-    navigationReasons: [],
-    readingMinutes: 0,
-    incomingLinkCount: i === 0 ? 0 : 1,
-    outgoingLinkCount: i === 0 ? 2 : 0,
+  nodes: ["入口", "科学/光", "生活/光"].map((label, i) => ({
+    id: `fixture-${i}`, label, group: "合成验证",
+    role: i === 0 ? "hub" : "regular",
+    incomingCount: i === 0 ? 0 : 1, outgoingCount: i === 0 ? 2 : 0,
   })),
-  edges: [1, 2].map((i) => ({
-    id: `edge-${i}`,
-    source: "fixture-0",
-    target: `fixture-${i}`,
-    kind: "wiki",
-    label: "真实合成连接",
-  })),
+  edges: [1, 2].map(i => ({id: `edge-${i}`, source: "fixture-0", target: `fixture-${i}`})),
 };
+
 const prepared = await first.runtime.prepare(
   graph,
   new AbortController().signal,

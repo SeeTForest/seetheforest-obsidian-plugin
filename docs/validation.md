@@ -1,5 +1,27 @@
 # 验证记录与交付闸门
 
+## 2026-12-09：Atlas 通用接口对齐（未发布）
+
+- 开发依赖从签名 Atlas 0.1.7 升级至 1.1.0 / Network API v2，与 Blog 使用同一
+  `NetworkData`、`NetworkLayoutPoint` 公共契约。保留 Obsidian Vault / MetadataCache 原生读取，
+  不引入 Blog 编译器、发布过滤或第二套链接解析；布局由 Atlas `prepareNetworkLayout` 计算。
+- 本地完整 CI `artifacts/validation/ci/full-33dw7W/receipt.json` 的 13 阶段通过：
+  55 项插件测试、17 项 CI 测试，lint 0 error / 1 warning，类型、签名、构建、包边界、离线 VM、
+  合成性能与 ZIP 检查通过。该回执来自未提交工作树，不冒充干净发行构建。
+- `artifacts/validation/network-browser/report.json`：1200×800 与 800×650 浏览器面板的
+  悬停、选择、阅读、键盘、拖动回稳、生成与卸载回归通过，外部请求和页面错误均为 0。
+  固定 50 节点布局与旧 0.1.7 数值金样完全一致；另以 1、13、50、500 节点合成输入逐字段
+  比对旧签名接口的布局结果均一致，证据为 `artifacts/validation/network-v2/layout-cases.json`。
+- 两版物理 Worker / Wasm 字节一致；未修改 Atlas 核心实现。50 节点样例的布局请求
+  JSON 从 20,142 字节降为 13,142 字节，响应从 35,360 降为 7,871 字节。
+  此数据不代表压缩网络流量或真实 Vault 帧率；旧/新截图比较也不等于全平台像素一致证明。
+- 新版保留键盘焦点提示；宿主工具栏、Inspector 与探索路径由插件承接，星图绘制、命中、
+  相机与物理仍由 Atlas 负责。无 Atlas 源码或运行时远程依赖进入插件。
+- 固定测试库已安装较早的本地候选三文件（`full-5vGT2n`），保留原运行文件备份；其后源码
+  已继续收敛，因此不将测试库中的该候选当作最终构建。最终候选在 `full-33dw7W/workspace/dist/`。
+  Obsidian 首次信任提示未代用户操作；用户明确本次暂不实机验收、允许提交推送。
+  真实 Obsidian 与移动端仍为待验收，不发布插件或 Atlas，不更新 Blog 依赖或部署。
+
 ## 2026-10-12 插件 0.1.3 发行授权与范围
 
 用户明确要求提交、推送、发布并发布到 Obsidian Community。版本提升为 0.1.3，

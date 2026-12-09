@@ -20,8 +20,8 @@ import {
   buildGraph,
   Identities,
   projectGraph,
-  type ContentGraph,
-  type GraphNode,
+  type NetworkData,
+  type NetworkNode,
   type IndexedGraph,
   type Target,
 } from "./graph";
@@ -457,7 +457,7 @@ class ForestView extends ItemView {
     }
     this.status?.setText(this.plugin.error);
   }
-  private projection(): ContentGraph | undefined {
+  private projection(): NetworkData | undefined {
     const index = this.plugin.index;
     if (!index) return;
     const matches = compileSearch(this.options.query);
@@ -577,10 +577,10 @@ class ForestView extends ItemView {
           attr: {
             type: "button",
             title: context,
-            "aria-label": `${node.title} · ${context}`,
+            "aria-label": `${node.label} · ${context}`,
           },
         });
-        button.createSpan({ cls: "stf-note-title", text: node.title });
+        button.createSpan({ cls: "stf-note-title", text: node.label });
         button.createSpan({ cls: "stf-note-path", text: context });
         button.addEventListener("click", (event) => {
           this.plugin.runAction(() => this.openNode(node.id, event));
@@ -602,7 +602,7 @@ class ForestView extends ItemView {
     }
   }
   private contextMenu(
-    node: GraphNode,
+    node: NetworkNode,
     event: MouseEvent | KeyboardEvent,
     anchor?: HTMLElement,
   ): void {

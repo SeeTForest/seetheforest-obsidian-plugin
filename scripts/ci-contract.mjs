@@ -64,7 +64,7 @@ export async function checkContract(root) {
       if (name !== ATLAS) assert.match(version, /^\d+\.\d+\.\d+$/, "Pin direct dependencies exactly");
   }
   assert.equal(atlas.package, ATLAS);
-  assert.equal(atlas.requiredHostApiVersion, 1);
+  assert.equal(atlas.requiredNetworkApiVersion, 2);
   for (const key of ["sha256", "publicKeySha256"]) assert.match(atlas[key], /^[a-f0-9]{64}$/);
   assert.equal(lock.packages[`node_modules/${ATLAS}`].version, atlas.version);
   publicDependencyLock(pkg, lock);

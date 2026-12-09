@@ -5,14 +5,14 @@ import { inspectReviewPackage } from "../../scripts/verify-review-inputs.mjs";
 
 function fixture() {
   const names = ["LICENSE", "README.md", "index.js", "package.json", "solid.js", "styles.css",
-    "types/index.d.ts", "types/protected.d.ts", "types/solid.d.ts",
+    "types/index.d.ts", "types/protected.d.ts", "types/solid.d.ts", "types/network-contract.d.ts",
     "assets/physics.worker-test.js", "assets/physics-core-0123.wasm"];
   const content = Object.fromEntries(names.map(n => [n, Buffer.from("fixture")]));
   content["assets/physics-core-0123.wasm"] = Buffer.from([0,97,115,109,1,0,0,0]);
   return { content, protection: { files: Object.fromEntries(names.map(n => [n, "fixture"])) }, read(name) { return this.content[name]; } };
 }
 test("review input allowlist rejects source and source maps, not only flagged manifests", () => {
-  assert.equal(inspectReviewPackage(fixture()).length, 11);
+  assert.equal(inspectReviewPackage(fixture()).length, 12);
   for (const name of ["src/engine.ts", "solid.js.map", "assets/debug.wasm", "private.pem"]) {
     const f = fixture(); f.protection.files[name] = "fixture";
     assert.throws(() => inspectReviewPackage(f), /Unexpected/);
