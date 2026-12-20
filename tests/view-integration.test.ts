@@ -304,6 +304,54 @@ async function fixture(options: { modernSettings?: boolean; loadData?: () => Pro
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 260));
 
+test("idle events maintain durable identities without compiling notes or writing on body changes", async () => {
+  const events = new Map<string, (...args: any[]) => void>();
+  const f = await fixture({beforeLoad(plugin) {
+    plugin.app.vault.on = (name: string, callback: (...args: any[]) => void) => events.set(name, callback);
+  }});
+  try {
+    const id = f.plugin.ids.paths["A.md"];
+    await f.plugin.persist();
+    events.get("modify")!({path:"A.md"});
+    events.get("create")!({path:"new.md"});
+    await tick();
+    assert.equal(f.plugin.saved.length, 1);
+    events.get("rename")!({path:"folder/A.md"}, "A.md");
+    await tick();
+    assert.deepEqual(f.plugin.saved.at(-1).identities, {"folder/A.md": id});
+    events.get("delete")!({path:"folder"});
+    await tick();
+    assert.deepEqual(f.plugin.saved.at(-1).identities, {});
+    assert.equal(f.reads.length, 0);
+  } finally { f.plugin.onunload(); }
+});
+
+test("clear-cache keeps the active graph, rebuild cancels old work and reloads unchanged data", async () => {
+  const f = await fixture();
+  try {
+    let clears = 0;
+    f.plugin.runtime.clearLayouts = () => { clears++; };
+    const panel = await f.view();
+    const previous = f.plugin.index;
+    const pending = f.plugin.runtime.signals[0];
+    f.plugin.entries.set("A.md", {});
+    f.plugin.commands.find((entry: {id: string}) => entry.id === "clear-cache").callback();
+    assert.equal(f.plugin.entries.size, 0);
+    assert.equal(f.plugin.index, previous);
+    assert.equal(pending.aborted, false);
+    f.plugin.rebuild();
+    assert.equal(pending.aborted, true);
+    await tick();
+    assert.equal(clears, 2);
+    assert.deepEqual(f.reads, [false]);
+    assert.notEqual(f.plugin.index, previous);
+    assert.deepEqual(f.plugin.index.graph, previous.graph);
+    assert.equal(f.plugin.runtime.signals.length, 2);
+    await panel.onClose();
+    assert.equal(f.plugin.index, undefined);
+  } finally { f.plugin.onunload(); }
+});
+
 for (const modernSettings of [false, true]) {
   test(`settings search and persistence preserve the data envelope (modern=${modernSettings})`, async () => {
     const f = await fixture({ modernSettings });

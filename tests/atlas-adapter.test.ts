@@ -113,7 +113,7 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
       return { ATLAS_NETWORK_API_VERSION: 2, NetworkAtlas: () => {} };
     if (id === "./network-controls") return { createNetworkControls: (_element: unknown, callbacks: unknown) => {
       actions = callbacks;
-      return { canvas: {}, obstacles: () => [], inspector: () => undefined, controller() {}, assemblyState() {}, updateNodes() {},
+      return { canvas: {}, games: { stop() {} }, obstacles: () => [], inspector: () => undefined, controller() {}, assemblyState() {}, updateNodes() {},
         selection: (node: unknown) => { selection = node; }, dispose: () => { controlsDisposed++; } };
     }};
     if (id === "./runtime-assets")

@@ -1,7 +1,7 @@
 {
   "package": "@seetheforest/atlas",
-  "version": "1.1.0",
-  "sha256": "4704a4344a49a75d86d70e1b8f9ae2565b17d21dc467da905dd2ab6e575b76f4",
+  "version": "1.2.0",
+  "sha256": "14c514188981111fb942c77dfbfbfb6db8b7165b55cd58234d23321f8fcdd9f6",
   "publicKeySha256": "b952f1fac176678ff2f29ba038a9e543c715b2139097726f6c82e23e1a3a7a0a",
   "requiredNetworkApiVersion": 2,
   "status": "signed-release-network-api-v2"

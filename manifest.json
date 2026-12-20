@@ -1,9 +1,10 @@
 {
   "id": "seetheforest-atlas",
   "name": "See the Forest Atlas",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "minAppVersion": "1.11.7",
-  "description": "Explore your local notes as an interactive knowledge constellation.",
-  "author": "See the Forest",
-  "isDesktopOnly": true
+  "description": "Explore your notes in global and local graphs, follow real links, and rediscover a note with two optional star games.",
+  "author": "Perrin Yong · See the Forest",
+  "isDesktopOnly": true,
+  "authorUrl": "https://www.pystone.net"
 }

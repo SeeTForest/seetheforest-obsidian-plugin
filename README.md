@@ -5,6 +5,11 @@ Obsidian. See the Forest Atlas uses your Vault's real links to help you discover
 connections, inspect a note, and return to its original content without losing
 your place in the graph.
 
+Try the [author’s graph](https://www.pystone.net) to see how the same Atlas
+engine connects published writing. Your own graph runs locally in Obsidian.
+
+**Perrin Yong** · [Blog](https://www.pystone.net) · [GitHub](https://github.com/PerrinYong) · [perrinyong@163.com](mailto:perrinyong@163.com)
+
 ## Features
 
 - Open the global Atlas from the left ribbon's network icon, or use the command
@@ -16,6 +21,14 @@ your place in the graph.
 - Use independent graph panels and a keyboard-accessible note list.
 - Toggle graph titles and region names per panel to see the network without text
   labels; hover previews, the reading card and the note list remain available.
+- Try **Black Hole** (黑洞吸星) or **Bubble Pop** (戳泡泡) in the top left.
+  Move the pointer across stars, then choose your first discovery to inspect it.
+  Pop stars in three different groups to complete a chord. Sound is opt-in.
+  Restore stars with 恢复星星, or press Esc to return to exploration.
+  Games affect only the current panel. Your files and links stay intact.
+- Reopen an unchanged graph faster with two in-memory layouts. Search reads
+  bodies only when needed. Use the clear-cache command (清除星图内存缓存)
+  to release reusable data or 重新读取 to rebuild from Obsidian.
 - Keep your data local: no telemetry, note uploads, account, subscription,
   runtime downloads, or remote rendering service.
 
@@ -25,10 +38,9 @@ This release targets **desktop Obsidian 1.11.7 or later**. Mobile is not yet
 supported. Some controls currently use Chinese labels. The plugin complements
 the native Graph view; it does not implement every advanced native Graph option.
 
-The current source is **0.1.3**, adding per-panel title visibility controls.
-The current development workspace uses signed **Atlas 1.1.0 / Network API v2**;
-this architecture migration is **not published**. Release assets and the community listing have
-independent update/review states; a source version alone does not confirm either.
+Plugin **0.2.0** bundles signed **Atlas 1.2.0 / Network API v2**.
+Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
+Check the version shown there when updating.
 
 If the plugin is not available in your client's community search, download `main.js`, `manifest.json` and
 `styles.css` from the [published release](https://github.com/SeeTForest/seetheforest-obsidian-plugin/releases/latest).
@@ -114,8 +126,9 @@ Build-time dependency retrieval is separate from plugin runtime behavior.
 
 2026-10-11：0.1.1 已正式发行，用户已完成社区条目 Publish，
 [公开条目](https://community.obsidian.md/plugins/seetheforest-atlas) 已可访问；客户端搜索可见性另行确认。
-0.1.2 已发行并增加大图初始化提示；当前源码 0.1.3 增加独立面板标题开关，
-开发工作区已对齐 Atlas 1.1.0 的通用网络 API；本次尚未发布，历史发行验证不能替代此次验收。
+0.1.2 增加大图初始化提示，0.1.3 增加独立面板标题开关。0.2.0 使用正式签名 Atlas 1.2.0，
+支持小游戏和内存布局复用。作者 [Perrin Yong](https://github.com/PerrinYong) 在
+[个人博客](https://www.pystone.net) 展示了同一引擎上的公开文章网络，联系邮箱为 perrinyong@163.com。
 架构说明见 [architecture.md](docs/architecture.md)，验证范围见 [validation.md](docs/validation.md)。
 以 Release 页面确认可下载版本，以社区条目确认审核状态，不把本地测试当成新版官方复审通过。
 
@@ -213,7 +226,7 @@ npm run package
 ```
 
 首次运行准备脚本只依赖 Node 内建模块及系统 tar，之后才能安装 `file:vendor/atlas.tgz`。
-当前开发锁为已验签的正式 Atlas 1.1.0；下载与本地准备步骤见 [CI 说明](docs/ci.md)。
+当前开发锁为已验签的正式 Atlas 1.2.0；下载与本地准备步骤见 [CI 说明](docs/ci.md)。
 验签不读取私钥；签名私钥只由上游获授权的发布流程使用。
 
 在经授权的隔离副本中更换同路径 `vendor/atlas.tgz` 时，还必须显式运行
@@ -228,7 +241,7 @@ npm run package
 2026-10-05 已将原 Ops 构建目录中的测试 Vault 原样迁入此处；在 Obsidian 中使用“打开文件夹作为仓库”
 选择新位置。后续新增用例、测试笔记、插件设置和工作区状态均在此迭代，不重新复制初始模板。
 
-当前安装为插件 0.1.0 + 正式 Atlas 0.1.7，来自干净插件提交 `b83e1ee`。
+历史验收安装为插件 0.1.0 + 正式 Atlas 0.1.7，来自干净插件提交 `b83e1ee`。
 构建回执位于 `artifacts/validation/ci/full-12ftNh/receipt.json`，ZIP 位于同目录
 `workspace/outputs/seetheforest-atlas-obsidian-0.1.0.zip`。这不是插件社区发行。
 历史候选按批次保留，Vault 不随批次改变；最新安装及旧三文件备份位于
@@ -264,6 +277,18 @@ npm run package
 由 Obsidian 工作区保存与恢复；点击标签只筛选当前面板。排除条件和颜色分组仍是插件级设置。
 旧工作区没有面板选项时继承已有插件设置的副本，不改写笔记。更改一个面板的查询不会清除
 其他面板需要的本地正文索引；正文不会进入工作区状态。此行为已有宿主替身自动测试，仍待实装验证。
+
+### 星图小游戏与缓存（0.2.0）
+
+默认进入探索。点击星图左上角「黑洞吸星」或「戳泡泡」，移动鼠标即可游玩。
+点击「首星」返回探索并查看这颗星的卡片，再点「阅读原文」打开笔记。
+戳到三个不同的已分类领域会触发和弦提示，主动开启音效后可听到和弦。
+「恢复星星」重新开始本轮，Esc 或「退出」恢复探索。游戏不改写笔记、关系或布局算法。
+
+没有星图面板时不编译笔记。只有全文条件才需要正文，关闭最后一个面板释放正文和索引。
+仅在内存中保留最近两个符合大小限制的原始布局，完全相同的输入才复用。
+命令「清除星图内存缓存」释放可复用缓存，保留当前显示。「重新读取」清空缓存并重建已打开的面板。
+重启后重新计算，不写入正文、游戏记录或布局文件。
 
 ### 面板布局（当前源码）
 

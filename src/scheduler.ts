@@ -9,13 +9,13 @@ export class LatestJob<T> {
     private error: (e: unknown) => void,
     private delay = 200,
   ) {}
-  request(): void {
+  request(delay = this.delay): void {
     if (this.disposed) return;
     window.clearTimeout(this.timer);
     const generation = ++this.generation;
     this.timer = window.setTimeout(() => {
       void this.run(generation);
-    }, this.delay);
+    }, delay);
   }
   private async run(generation: number): Promise<void> {
     const cancelled = () => this.disposed || generation !== this.generation;
@@ -28,6 +28,9 @@ export class LatestJob<T> {
   }
   dispose(): void {
     this.disposed = true;
+    this.cancel();
+  }
+  cancel(): void {
     this.generation++;
     window.clearTimeout(this.timer);
   }

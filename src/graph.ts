@@ -30,6 +30,7 @@ export interface IndexedGraph {
 }
 
 export class Identities {
+  revision = 0;
   readonly paths: Record<string, string> = Object.create(null) as Record<
     string,
     string
@@ -52,23 +53,34 @@ export class Identities {
       }
   }
   get(path: string): string {
-    return this.paths[path] ?? (this.paths[path] = `note:${this.makeId()}`);
+    if (!this.paths[path]) {
+      this.paths[path] = `note:${this.makeId()}`;
+      this.revision++;
+    }
+    return this.paths[path];
   }
   rename(oldPath: string, newPath: string): void {
     for (const path of Object.keys(this.paths))
       if (path === oldPath || path.startsWith(`${oldPath}/`)) {
         const id = this.paths[path]!;
         delete this.paths[path];
+        this.revision++;
         this.paths[newPath + path.slice(oldPath.length)] = id;
       }
   }
   remove(path: string): void {
     for (const key of Object.keys(this.paths))
-      if (key === path || key.startsWith(`${path}/`)) delete this.paths[key];
+      if (key === path || key.startsWith(`${path}/`)) {
+        delete this.paths[key];
+        this.revision++;
+      }
   }
   reconcile(paths: Set<string>): void {
     for (const path of Object.keys(this.paths))
-      if (!paths.has(path)) delete this.paths[path];
+      if (!paths.has(path)) {
+        delete this.paths[path];
+        this.revision++;
+      }
   }
 }
 

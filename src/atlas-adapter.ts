@@ -6,6 +6,7 @@ import type {
   NetworkNode,
   NetworkLayoutPoint,
   NetworkAtlasProps,
+  NetworkPlayMode,
 } from "@seetheforest/atlas";
 import { paletteAssignments } from "./network-palette";
 import { createNetworkControls } from "./network-controls";
@@ -23,6 +24,12 @@ export class AtlasRuntime {
   private assets?: { workerUrl: string; wasmUrl: string };
   private layoutUrl = "";
   private api = atlas;
+  private layouts = new Map<string, NetworkLayoutPoint[]>();
+  private layoutEpoch = 0;
+  clearLayouts(): void {
+    this.layoutEpoch++;
+    this.layouts.clear();
+  }
   async load(): Promise<void> {
     if (this.disposed) throw new Error("Atlas 已卸载。");
     if (this.resources) return;
@@ -50,6 +57,16 @@ export class AtlasRuntime {
         reject(new Error("Atlas 运行资源尚未就绪。"));
         return;
       }
+      // Match every solver input, including order. Keep no mutable renderer state.
+      const key = JSON.stringify(graph);
+      const cached = this.layouts.get(key);
+      if (cached) {
+        this.layouts.delete(key);
+        this.layouts.set(key, cached);
+        resolve({ seed: structuredClone(cached) });
+        return;
+      }
+      const epoch = this.layoutEpoch;
       const worker = new Worker(this.layoutUrl, {
         name: "seetheforest-layout",
       });
@@ -72,7 +89,16 @@ export class AtlasRuntime {
       ) => {
         cleanup();
         if (event.data.error) reject(new Error(event.data.error));
-        else resolve(event.data);
+        else {
+          const { seed } = event.data;
+          if (epoch === this.layoutEpoch && !this.disposed && !signal.aborted &&
+              key.length <= 4_000_000 && seed.length <= 10_000) {
+            this.layouts.set(key, structuredClone(seed));
+            while (this.layouts.size > 2)
+              this.layouts.delete(this.layouts.keys().next().value!);
+          }
+          resolve(event.data);
+        }
       };
       worker.onerror = () => {
         cleanup();
@@ -97,6 +123,7 @@ export class AtlasRuntime {
     colors: Record<string, string>,
     openNode: (node: NetworkNode, event: MouseEvent | KeyboardEvent) => void,
     contextMenu: (node: NetworkNode, event: MouseEvent) => void,
+    isNote = (id: string) => id.startsWith("note:"),
   ) {
     if (!this.assets) throw new Error("Atlas 运行资源尚未就绪。");
     const snapshot = (
@@ -134,7 +161,13 @@ export class AtlasRuntime {
     const [edgeMode, setEdgeMode] = createSignal<"none" | "skeleton" | "all">(
       "all",
     );
+    const [mode, setMode] = createSignal<NetworkPlayMode>();
     const controls = createNetworkControls(element, {
+      mode: setMode,
+      node: (id) => isNote(id) ? source().nodes.get(id) : undefined,
+      domains: () => new Set(source().graph.nodes
+        .filter((n) => isNote(n.id) && n.group && n.group !== "未分类")
+        .map((n) => n.group)).size,
       select: selectNode,
       edges: setEdgeMode,
       open: openNode,
@@ -146,6 +179,9 @@ export class AtlasRuntime {
       setSelected(node?.id);
     }
     const props: NetworkAtlasProps = {
+      get playMode() { return mode(); },
+      onPlayEvent: (event) => controls.games.event(event),
+      onPlayField: (field) => controls.games.field(field),
       get data() {
         return source().data;
       },
@@ -171,12 +207,12 @@ export class AtlasRuntime {
       runtimeAssets: this.assets,
       labelObstacles: controls.obstacles,
       selectionObstacle: controls.inspector,
-      onSelect: selectNode,
+      onSelect: (id) => { if (!mode()) selectNode(id); },
       onHover: (id) =>
-        controls.hover(id === undefined ? undefined : source().nodes.get(id)),
+        controls.hover(mode() || id === undefined ? undefined : source().nodes.get(id)),
       onContextMenu: (id, event) => {
         const node = source().nodes.get(id);
-        if (node) contextMenu(node, event);
+        if (!mode() && node) contextMenu(node, event);
       },
       onController: controls.controller,
       onAssemblyState: (state, message) =>
@@ -187,11 +223,13 @@ export class AtlasRuntime {
       controls.canvas,
     );
     return {
+      stopPlay: () => controls.games.stop(),
       update: (
         next: NetworkData,
         seed: NetworkLayoutPoint[],
         colors: Record<string, string>,
       ) => {
+        controls.games.stop();
         update(snapshot(next, seed, colors));
         controls.updateNodes(source().nodes);
         selectNode(selected());
@@ -205,6 +243,7 @@ export class AtlasRuntime {
 
   dispose(): void {
     this.disposed = true;
+    this.clearLayouts();
     this.assets = undefined;
     this.resources?.dispose();
     this.resources = undefined;

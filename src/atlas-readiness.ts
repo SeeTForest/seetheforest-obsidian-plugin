@@ -1,4 +1,4 @@
-/** Read-only compatibility adapter for the pinned Atlas 1.1.0 DOM signal.
+/** Read-only compatibility adapter for the pinned Atlas 1.2.0 DOM signal.
  * Never interprets coordinates, changes physics, or equates elapsed time with readiness.
  * A missing signal remains pending; the host shows a non-blocking long-wait hint.
  */

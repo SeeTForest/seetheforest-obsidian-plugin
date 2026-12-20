@@ -35,8 +35,9 @@ test("network contract rejects legacy or incomplete Atlas packages", () => {
   const verified = (types) => ({ read: () => Buffer.from(types) });
   assert.throws(() => verifyHostApi(verified("ATLAS_HOST_API_VERSION host?:")), /network API v2/);
   assert.throws(() => verifyHostApi(verified("ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas(")), /missing interface NetworkData/);
-  const complete = "ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas( interface NetworkData interface NetworkLayoutPoint runtimeAssets?: onSelect? onContextMenu? selectionObstacle? nodeColors? prepareNetworkLayout";
+  const complete = "ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas( interface NetworkData interface NetworkLayoutPoint runtimeAssets?: onSelect? onContextMenu? selectionObstacle? nodeColors? playMode? onPlayEvent? onPlayField? restoreClearedNodes? black-hole urchin prepareNetworkLayout";
   assert.doesNotThrow(() => verifyHostApi(verified(complete)));
+  assert.throws(() => verifyHostApi(verified(complete.replace("restoreClearedNodes?", ""))), /restoreClearedNodes/);
   assert.throws(() => verifyHostApi(verified(complete.replace("prepareNetworkLayout", ""))), /prepareNetworkLayout/);
 });
 

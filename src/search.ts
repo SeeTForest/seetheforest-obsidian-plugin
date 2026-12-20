@@ -2,7 +2,18 @@ import type { VaultEntry } from "./graph";
 type Predicate = (entry: VaultEntry) => boolean;
 
 /** Explicit supported grammar. Unsupported native operators fail visibly. */
-export function compileSearch(query: string): Predicate {
+export function searchNeedsText(query: string): boolean {
+  let needsText = false;
+  try {
+    compileSearch(query, () => { needsText = true; });
+  } catch {
+    // The view reports invalid syntax. No body reads for an invalid expression.
+    return false;
+  }
+  return needsText;
+}
+
+export function compileSearch(query: string, requireText?: () => void): Predicate {
   const tokens =
     query.match(/(?:[a-z]+:)?"(?:\\.|[^"\\])*"|\[[^\]]*\]|[()]|-|[^\s()]+/gi) ??
     [];
@@ -49,6 +60,7 @@ export function compileSearch(query: string): Predicate {
       throw new Error(`暂不支持原生搜索操作符：${field}`);
     if (value.startsWith("/"))
       throw new Error("正则搜索尚未支持，请使用普通词或带引号短语");
+    if (field === "content" || field === "text") requireText?.();
     return (entry) => {
       if (field === "path")
         return entry.path.toLocaleLowerCase().includes(value);

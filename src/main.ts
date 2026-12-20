@@ -26,8 +26,8 @@ import {
   type Target,
 } from "./graph";
 import { normalizeSettings, DEFAULTS, type Settings } from "./settings";
-import { compileSearch } from "./search";
-import { readSnapshot } from "./vault-adapter";
+import { compileSearch, searchNeedsText } from "./search";
+import { readSnapshot, type EntryCache } from "./vault-adapter";
 import { LatestJob } from "./scheduler";
 import {
   normalizeViewOptions,
@@ -46,7 +46,14 @@ export default class ForestPlugin extends Plugin {
   job?: LatestJob<IndexedGraph>;
   private saving = Promise.resolve();
   private alive = true;
-  private fingerprint = "";
+  private entries: EntryCache = new Map();
+  private savedRevision = 0;
+  private queuedRevision = 0;
+  private saveTimer?: number;
+  private saveIdentities(): void {
+    window.clearTimeout(this.saveTimer);
+    if (this.ids.revision !== this.queuedRevision) void this.persist();
+  }
   async onload(): Promise<void> {
     const loaded: unknown = await this.loadData();
     const data = loaded && typeof loaded === "object" ? loaded as Record<string, unknown> : {};
@@ -74,17 +81,25 @@ export default class ForestPlugin extends Plugin {
     this.addCommand({
       id: "rebuild",
       name: "重新读取当前笔记库",
-      callback: () => this.refresh(),
+      callback: () => this.rebuild(),
+    });
+    this.addCommand({
+      id: "clear-cache",
+      name: "清除星图内存缓存",
+      callback: () => {
+        this.runtime.clearLayouts();
+        this.entries = new Map();
+        new Notice("已清除缓存。当前星图和搜索结果保留，关闭面板后释放。");
+      },
     });
     this.addSettingTab(new ForestSettings(this.app, this));
     this.job = new LatestJob(
       async (cancelled) => {
         const snapshot = await readSnapshot(
           this.app,
-          this.views().some((view) => view.needsText()) ||
-            this.settings.exclusions.length > 0 ||
-            this.settings.groups.length > 0,
+          this.needsText(),
           cancelled,
+          this.entries,
         );
         if (cancelled()) throw new Error("snapshot-cancelled");
         return buildGraph(snapshot, this.ids);
@@ -92,12 +107,8 @@ export default class ForestPlugin extends Plugin {
       (index) => {
         this.index = index;
         this.error = "";
-        const fingerprint = JSON.stringify(index.graph);
-        if (fingerprint !== this.fingerprint) {
-          this.fingerprint = fingerprint;
-          this.views().forEach((view) => view.refresh());
-        } else this.views().forEach((view) => view.refresh(false));
-        void this.persist();
+        this.views().forEach((view) => view.refresh());
+        if (this.ids.revision !== this.queuedRevision) void this.persist();
       },
       (error) => {
         this.error =
@@ -107,24 +118,25 @@ export default class ForestPlugin extends Plugin {
     );
     this.register(() => this.job?.dispose());
     this.registerEvent(
-      this.app.metadataCache.on("resolved", () => this.refresh()),
+      this.app.metadataCache.on("resolved", () => this.refresh(90)),
     );
     this.registerEvent(
-      this.app.metadataCache.on("changed", () => this.refresh()),
+      this.app.metadataCache.on("changed", (file) => this.invalidate(file.path)),
     );
-    this.registerEvent(this.app.vault.on("create", () => this.refresh()));
-    this.registerEvent(this.app.vault.on("modify", () => this.refresh()));
+    this.registerEvent(this.app.vault.on("create", (file) => this.invalidate(file.path)));
+    this.registerEvent(this.app.vault.on("modify", (file) => this.invalidate(file.path)));
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
         this.ids.remove(file.path);
-        this.refresh();
+        this.invalidate(file.path, true);
       }),
     );
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
         this.ids.rename(oldPath, file.path);
         this.views().forEach((view) => view.rename(oldPath, file.path));
-        this.refresh();
+        this.invalidate(oldPath, true);
+        this.invalidate(file.path, true);
       }),
     );
     this.registerEvent(
@@ -142,16 +154,19 @@ export default class ForestPlugin extends Plugin {
       new Notice(this.error);
     }
     this.app.workspace.onLayoutReady(() => {
-      if (this.alive) this.refresh();
+      if (this.alive && !this.index) this.refresh(0);
     });
   }
   onunload(): void {
+    this.saveIdentities();
     this.alive = false;
     this.ready = false;
     this.job?.dispose();
     this.views().forEach((view) => view.release());
     // Obsidian owns registered-view teardown and workspace restoration.
     // Detaching here would remove the user's tabs on reload/update.
+    this.entries.clear();
+    this.index = undefined;
     this.runtime.dispose();
   }
   runAction(action: () => Promise<void>): void {
@@ -171,11 +186,52 @@ export default class ForestPlugin extends Plugin {
       .map((leaf) => leaf.view)
       .filter((view): view is ForestView => view instanceof ForestView);
   }
-  refresh(): void {
-    if (this.alive && this.ready) this.job?.request();
+  private needsText(views = this.views()): boolean {
+    return views.some((view) => view.needsText()) ||
+      this.settings.exclusions.some(searchNeedsText) ||
+      this.settings.groups.some((group) => searchNeedsText(group.query));
+  }
+  private invalidate(path: string, subtree = false): void {
+    this.entries.delete(path);
+    if (subtree) {
+      for (const key of this.entries.keys())
+        if (key.startsWith(path + "/")) this.entries.delete(key);
+    }
+    this.refresh(90);
+  }
+  closePanel(closing: ForestView): void {
+    const remaining = this.views().filter((view) => view !== closing);
+    if (!remaining.length) {
+      this.job?.cancel();
+      this.index = undefined;
+      this.entries.clear();
+      if (this.queuedRevision !== this.ids.revision) void this.persist();
+    } else if (closing.needsText() && !this.needsText(remaining)) {
+      this.refresh();
+    }
+  }
+  rebuild(): void {
+    this.entries = new Map();
+    this.runtime.clearLayouts();
+    this.views().forEach((view) => view.invalidateLayout());
+    this.refresh(0);
+  }
+  refresh(delay?: number): void {
+    if (!this.alive || !this.ready) return;
+    if (!this.views().length) {
+      if (this.queuedRevision !== this.ids.revision) {
+        window.clearTimeout(this.saveTimer);
+        this.saveTimer = window.setTimeout(() => this.saveIdentities(), 200);
+      }
+      return;
+    }
+    this.job?.request(delay);
   }
   persist(): Promise<void> {
     if (!this.alive) return Promise.resolve();
+    window.clearTimeout(this.saveTimer);
+    const revision = this.ids.revision;
+    this.queuedRevision = revision;
     const data = {
       schemaVersion: 1,
       settings: structuredClone(this.settings),
@@ -183,8 +239,12 @@ export default class ForestPlugin extends Plugin {
     };
     // Preserve writes explicitly requested before unload; reject only new
     // requests after unload, rather than silently dropping a user's setting.
-    this.saving = this.saving.catch(() => {}).then(() => this.saveData(data));
+    this.saving = this.saving.catch(() => {}).then(async () => {
+      await this.saveData(data);
+      this.savedRevision = revision;
+    });
     return this.saving.catch(() => {
+      if (this.queuedRevision === revision) this.queuedRevision = this.savedRevision;
       if (this.alive) new Notice("见林设置保存失败，请检查笔记库写入权限。");
     });
   }
@@ -214,6 +274,7 @@ class ForestView extends ItemView {
   private text?: HTMLElement;
   private mounted?: ReturnType<AtlasRuntime["mount"]>;
   private rendered = "";
+  private listRevision = -1;
   private reader?: WorkspaceLeaf;
   private layoutAbort?: AbortController;
   private loading?: LoadingStatus;
@@ -276,8 +337,7 @@ class ForestView extends ItemView {
     });
     const retry = tools.createEl("button", { text: "重新读取" });
     this.registerDomEvent(retry, "click", () => {
-      this.rendered = "";
-      this.plugin.refresh();
+      this.plugin.rebuild();
     });
     this.status = this.contentEl.createDiv({
       cls: "stf-status",
@@ -398,14 +458,16 @@ class ForestView extends ItemView {
     const frame = workspace.createDiv({ cls: "stf-atlas-frame" });
     this.stage = frame.createDiv({ cls: "stf-atlas-host" });
     this.loading = new LoadingStatus(frame, this.status);
+    if (!this.plugin.index && this.plugin.ready) this.plugin.job?.request(0);
     this.refresh();
   }
   async onClose(): Promise<void> {
     this.release();
+    this.plugin.closePanel(this);
     this.syncControls = [];
   }
   needsText(): boolean {
-    return this.options.query.trim().length > 0;
+    return searchNeedsText(this.options.query);
   }
   private updateOptions(patch: Partial<ViewOptions>): void {
     const previousQuery = this.options.query;
@@ -417,12 +479,18 @@ class ForestView extends ItemView {
     else this.refresh();
   }
   private refreshQuery(): void {
+    this.mounted?.stopPlay?.();
     this.layoutAbort?.abort();
     this.layoutAbort = undefined;
     this.rendered = "";
     this.loading?.stop();
     this.status?.setText("正在更新本面板的筛选…");
-    this.plugin.refresh();
+    this.plugin.refresh(80);
+  }
+  invalidateLayout(): void {
+    this.mounted?.stopPlay?.();
+    this.rendered = "";
+    this.layoutAbort?.abort();
   }
   release(): void {
     this.layoutAbort?.abort();
@@ -492,7 +560,12 @@ class ForestView extends ItemView {
         if (group) colors[node.id] = group.color;
       }
       const fingerprint = JSON.stringify([graph, colors]);
+      // A folder rename can preserve IDs, labels and graph geometry.
+      if (fingerprint === this.rendered && this.listRevision !== this.plugin.ids.revision) {
+        if (this.text?.parentElement?.hasAttribute("open")) this.renderText(graph);
+      }
       if (fingerprint === this.rendered) return;
+      this.mounted?.stopPlay?.();
       this.rendered = fingerprint;
       if (!graph.nodes.length) {
         this.release();
@@ -522,6 +595,7 @@ class ForestView extends ItemView {
                   this.plugin.runAction(() => this.openNode(node.id, event));
                 },
                 (node, event) => this.contextMenu(node, event),
+                (id) => this.plugin.index?.entries.get(id)?.markdown === true,
               );
             }
             watchAtlasReady(this.stage, controller.signal, () => {
@@ -540,7 +614,7 @@ class ForestView extends ItemView {
             }
           });
       }
-      if (this.text?.parentElement?.hasAttribute("open")) this.renderText();
+      if (this.text?.parentElement?.hasAttribute("open")) this.renderText(graph);
     } catch (error) {
       this.rendered = "";
       this.layoutAbort?.abort();
@@ -549,11 +623,12 @@ class ForestView extends ItemView {
       );
     }
   }
-  private renderText(): void {
+  private renderText(current?: NetworkData): void {
     if (!this.text) return;
     this.text.empty();
+    this.listRevision = this.plugin.ids.revision;
     try {
-      const graph = this.projection();
+      const graph = current ?? this.projection();
       if (!graph) return;
       if (!graph.nodes.length)
         this.text.createEl("li", {
@@ -636,6 +711,7 @@ class ForestView extends ItemView {
     id: string,
     event: MouseEvent | KeyboardEvent,
   ): Promise<void> {
+    this.mounted?.stopPlay?.();
     const target = this.plugin.index?.targets.get(id);
     if (!target) return;
     if (target.kind === "tag") {

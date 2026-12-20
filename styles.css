@@ -262,7 +262,7 @@
   min-width: 0;
   min-height: 340px;
 }
-/* Atlas 1.1.0 text-layer compatibility contract. Preserve measured geometry;
+/* Atlas 1.2.0 text-layer compatibility contract. Preserve measured geometry;
    never hide the canvas, Inspector, hover preview, or accessible note list. */
 .stf-atlas-host[data-show-titles="false"] .pixi-graph__labels,
 .stf-atlas-host[data-show-titles="false"] .pixi-graph__label,
@@ -619,4 +619,56 @@
 .stf-atlas-host button,
 .stf-atlas-host input {
   font-family: var(--font-sans);
+}
+.stf-network { container: stf-network / inline-size; }
+.stf-network .stf-play {
+  position: absolute;
+  z-index: 5;
+  top: 18px;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface-control);
+  padding: 4px 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.stf-play > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.stf-play > div:nth-child(2) {
+  padding: 4px 8px;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.stf-play > div[hidden], .stf-play button[hidden],
+.stf-network[data-playing] .stf-network-trail,
+.stf-network[data-playing] .atlas-edge-visibility { display: none; }
+.stf-network .stf-play button {
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  min-height: 30px;
+  padding: 4px 8px;
+  box-shadow: none;
+  font-size: 11px;
+}
+.stf-network .stf-play button:is(:hover, :focus-visible, [aria-pressed="true"]),
+.stf-network .stf-play .stf-play-star {
+  color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 8%, transparent);
+  border-color: color-mix(in srgb, var(--accent-gold) 40%, transparent);
+}
+.stf-network .stf-play button:disabled { opacity: 0.45; }
+.stf-network .stf-play .stf-play-star {
+  display: block;
+  max-width: min(190px, 60cqw);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.stf-network .stf-play .stf-play-star[hidden] { display: none; }
+@container stf-network (max-width: 390px) {
+  .stf-network .atlas-edge-visibility { top: 64px; right: auto; left: 16px; }
+  .stf-network .stf-network-trail { top: 110px; }
 }

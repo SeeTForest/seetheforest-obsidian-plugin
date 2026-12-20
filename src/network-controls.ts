@@ -1,10 +1,14 @@
-// Prefer Obsidian's owner-window factory; standard DOM supports browser verification.
-import type { NetworkController, NetworkNode } from "@seetheforest/atlas";
+// Build controls in the owning Obsidian window, including detached panels.
+import { createPlayControls } from "./play-controls";
+import type { NetworkController, NetworkNode, NetworkPlayMode } from "@seetheforest/atlas";
 
 /** Host UI only. Graph drawing, hit testing, keyboard nodes and camera stay in Atlas. */
 export function createNetworkControls(
   element: HTMLElement,
   callbacks: {
+    mode(value?: NetworkPlayMode): void;
+    node(id: string): NetworkNode | undefined;
+    domains(): number;
     select(id: string | undefined): void;
     edges(mode: "none" | "skeleton" | "all"): void;
     open(node: NetworkNode, event: MouseEvent | KeyboardEvent): void;
@@ -13,7 +17,7 @@ export function createNetworkControls(
   const doc = element.ownerDocument;
   const owner = doc.defaultView as (Window & { createEl?: typeof createEl }) | null;
   const create = <K extends keyof HTMLElementTagNameMap>(tag: K) =>
-    owner?.createEl?.(tag) ?? doc.createElement(tag);
+    owner?.createEl?.(tag) ?? createEl(tag);
   const root = create("section");
   root.className = "stf-network";
   const canvas = create("div");
@@ -53,6 +57,7 @@ export function createNetworkControls(
   let controller: NetworkController | undefined;
   let playing = false;
   play.addEventListener("click", () => {
+    games.stop();
     if (playing) controller?.stopAssembly?.();
     else {
       callbacks.select(undefined);
@@ -72,8 +77,24 @@ export function createNetworkControls(
   root.append(edges, assembly, trail, preview);
   element.append(root);
   let inspector: HTMLElement | undefined;
+  const games = createPlayControls(create, root, {
+    node: (id) => callbacks.node(id),
+    domains: () => callbacks.domains(),
+    mode(value) {
+      if (value) {
+        if (playing) controller?.stopAssembly?.();
+        callbacks.select(undefined);
+      }
+      callbacks.mode(value);
+    },
+    restore: () => controller?.restoreClearedNodes?.(),
+    discover: (id) => callbacks.select(id),
+  });
   const escape = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && inspector) {
+    if (event.key === "Escape" && games.active()) {
+      event.preventDefault();
+      games.escape();
+    } else if (event.key === "Escape" && inspector) {
       event.preventDefault();
       callbacks.select(undefined);
       canvas.querySelector<HTMLElement>("button[tabindex='0']")?.focus();
@@ -96,6 +117,7 @@ export function createNetworkControls(
   }
   return {
     canvas,
+    games,
     updateNodes(nodes: Map<string, NetworkNode>) {
       path = path.flatMap((node) =>
         nodes.has(node.id) ? [nodes.get(node.id)!] : [],
@@ -104,6 +126,7 @@ export function createNetworkControls(
     },
     obstacles: () => [
       edges,
+      games.bar,
       assembly,
       ...(!trail.hidden ? [trail] : []),
       ...(inspector ? [inspector] : []),
@@ -187,6 +210,7 @@ export function createNetworkControls(
       root.append(inspector);
     },
     dispose() {
+      games.dispose();
       controller = undefined;
       path = [];
       root.remove();

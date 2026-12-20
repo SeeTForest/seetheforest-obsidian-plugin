@@ -49,6 +49,8 @@ const assets = {
 };
 const contents = `import {AtlasRuntime} from './src/atlas-adapter';
 import {networkFixture} from './tests/fixtures/network';
+// Obsidian provides owner-window element factories in desktop and popout views.
+window.createEl=tag=>document.createElement(tag);
 window.graph=networkFixture(); window.runtime=new AtlasRuntime(); await window.runtime.load();
 window.prepared=await window.runtime.prepare(window.graph,new AbortController().signal);
 window.mounted=window.runtime.mount(document.getElementById('stage'),window.graph,window.prepared,{},
@@ -217,6 +219,49 @@ try {
       document.querySelector('[data-assembly-state="playing"]'),
     );
     await page.getByRole("button", { name: "停止生成", exact: true }).click();
+    await page.reload();
+    await page.waitForSelector('[data-physics-ready="true"]');
+    await page.waitForTimeout(500);
+    const dock = page.locator(".stf-play");
+    const click = (name) => dock.getByRole("button", { name, exact: true }).click();
+    const sweep = async () => {
+      for (const y of [0.45, 0.55, 0.35, 0.65]) {
+        await page.mouse.move(viewport.width * 0.26, viewport.height * y);
+        await page.mouse.move(viewport.width * 0.74, viewport.height * y, { steps: 20 });
+        if (await dock.locator(".stf-play-star").isVisible()) break;
+      }
+      await dock.locator(".stf-play-star").waitFor({state:"visible", timeout:5000});
+    };
+    assert.equal(await page.locator("[data-play-mode]").count(), 0);
+    await click("黑洞吸星");
+    await page.waitForSelector('[data-play-mode="black-hole"]');
+    await click("音效关");
+    await sweep();
+    await page.screenshot({path:path.join(output, viewport.width+"-black-hole.png")});
+    await click("戳泡泡");
+    await page.waitForSelector('[data-play-mode="urchin"]');
+    assert.ok(await dock.locator(".stf-play-star").isHidden());
+    await sweep();
+    await click("恢复星星");
+    await page.waitForTimeout(350);
+    assert.ok(await dock.locator(".stf-play-star").isHidden());
+    await sweep();
+    const discovery = dock.locator(".stf-play-star");
+    const title = (await discovery.textContent()).replace("首星 · ", "");
+    await discovery.click();
+    await page.waitForSelector(".atlas-inspector");
+    assert.equal(await page.locator(".atlas-inspector h3").textContent(), title);
+    assert.equal(await page.evaluate(() => window.opened), undefined);
+    assert.equal(await page.locator("[data-play-mode]").count(), 0);
+    await page.locator(".atlas-inspector__primary").click();
+    assert.ok((await page.evaluate(() => window.opened.id)).startsWith("note:"));
+    await page.locator(".atlas-inspector__close").click();
+    await click("黑洞吸星");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("[data-play-mode]").count(), 0);
+    await click("戳泡泡");
+    await page.evaluate(() => window.mounted.update(window.graph, window.prepared.seed, {}));
+    assert.equal(await page.locator("[data-play-mode]").count(), 0);
     await page.evaluate(() => {
       window.mounted.dispose();
       window.runtime.dispose();
@@ -233,6 +278,7 @@ try {
       keyboard: true,
       dragAndSettle: true,
       assembly: true,
+      playAndRestore: true, firstStarReading: true,
       externalRequests: 0,
       pageErrors: 0,
     });

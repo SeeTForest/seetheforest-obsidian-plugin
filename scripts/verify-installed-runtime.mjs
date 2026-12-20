@@ -202,7 +202,21 @@ const prepared = await first.runtime.prepare(
 assert.equal(prepared.seed.length, 3);
 assert.ok(workers.every((worker) => worker.terminated));
 const controller = new AbortController();
+const hit = await first.runtime.prepare(graph, controller.signal);
+assert.equal(workers.length, 1);
+assert.deepEqual(hit.seed, structuredClone(prepared.seed));
+assert.notEqual(hit.seed, prepared.seed);
+for (const label of ["A", "B"]) {
+  const altered = structuredClone(graph);
+  altered.nodes[0].label = label;
+  await first.runtime.prepare(altered, controller.signal);
+}
+assert.equal(workers.length, 3, "Changed inputs must miss");
+await first.runtime.prepare(graph, controller.signal);
+assert.equal(workers.length, 4, "Third unique layout evicts the least recently used");
+first.runtime.clearLayouts();
 const pending = first.runtime.prepare(graph, controller.signal);
+assert.equal(workers.length, 5, "Manual invalidation forces a fresh layout");
 controller.abort();
 await assert.rejects(pending, (error) => error.name === "AbortError");
 assert.ok(workers.every((worker) => worker.terminated));

@@ -8,7 +8,7 @@ import {
   type VaultEntry,
 } from "../src/graph.ts";
 import { DEFAULTS, normalizeSettings } from "../src/settings.ts";
-import { compileSearch } from "../src/search.ts";
+import { compileSearch, searchNeedsText } from "../src/search.ts";
 
 const entry = (
   path: string,
@@ -189,4 +189,25 @@ test("settings survive invalid data with finite bounded defaults", () => {
   assert.equal(normalizeSettings({ depth: Infinity }).depth, 1);
   assert.equal(normalizeSettings({ depth: 99 }).depth, 20);
   assert.equal(normalizeSettings({ existingOnly: "false" }).existingOnly, true);
+});
+
+test("metadata-only filters never need bodies, including negations and groups", () => {
+  for (const query of ["", "tag:science -path:tmp", "(file:a OR [domain:Music])", "unknown:bad"])
+    assert.equal(searchNeedsText(query), false, query);
+  for (const query of ["-content:abc", "tag:science OR (path:lab demo)", '"two words"', "text:hi"])
+    assert.equal(searchNeedsText(query), true, query);
+});
+
+test("identity revisions avoid repeated saves and reclaim stale path records", () => {
+  const identity = new Identities({ "gone.md": "note:gone", "A.md": "note:a" });
+  const before = JSON.stringify(identity.paths).length;
+  buildGraph({files:[entry("A.md")], resolved:{}, unresolved:{}}, identity);
+  assert.equal(identity.revision, 1);
+  assert.ok(JSON.stringify(identity.paths).length < before);
+  assert.deepEqual(Object.keys(identity.paths), ["A.md"]);
+  buildGraph({files:[entry("A.md")], resolved:{}, unresolved:{}}, identity);
+  assert.equal(identity.revision, 1);
+  identity.rename("A.md","B.md");
+  assert.equal(identity.get("B.md"),"note:a");
+  assert.equal(identity.revision, 2);
 });

@@ -226,9 +226,25 @@ Actions SHA 另经各自官方仓库 `git ls-remote` 核对 Tag。
 [Obsidian 开发者政策](https://docs.obsidian.md/community-directory/developer-policies)
 仍需在正式提交前再核验；本 CI 不代表官方接受闭源依赖。
 
+## 0.2.0 发行检查与启动基准
+
+签名 Atlas 1.2.0 的归档 SHA-256 为 `14c514188981111fb942c77dfbfbfb6db8b7165b55cd58234d23321f8fcdd9f6`。
+仓库包含构建所需的受保护输入，直接运行 `npm run verify:review-inputs`、`npm ci --ignore-scripts`、
+`npm run ci:full` 和 `npm run verify:network-browser`。不使用历史私有 0.1.7 下载步骤。
+浏览器测试覆盖小游戏、首星预览、恢复与原有图交互。真实 Obsidian 与商店状态分别核验。
+
+在本仓库运行 `npm run build` 后运行 `npm run benchmark:startup`。使用 Edge 或指定 CHROMIUM_PATH，
+默认 4096 个合成节点，ATLAS_BENCH_SIZE 可调。使用真实安装文件和浏览器 Worker/Wasm，
+以模拟宿主提供索引和文件事件。三次新页面取中位数，输出到 `artifacts/validation/startup-*.json`。
+冷启动从构造插件到首个画布物理就绪，热启动为第二个相同面板，均不含安装和脚本解析。
+正文搜索与单篇修改计至索引发布，含事件合并等待。settingsBytes 是紧凑 JSON 的 UTF-8 长度，
+layoutPayloadBytes 为布局缓存序列化大小，均非进程堆内存或文件系统分配量。
+传入 `npm run benchmark:startup -- <baseline-dir>` 可测试先前本机构建，目录应包含
+`package-integrity.json` 和 `seetheforest-atlas/` 三文件。仅对本地可信构建执行。
+
 ## 通用网络接口迁移验证（2026-12-09，未发布）
 
-当前开发锁为签名 Atlas 1.1.0，要求 `ATLAS_NETWORK_API_VERSION = 2`、`NetworkAtlas`、
+当时的开发锁为签名 Atlas 1.1.0，要求 `ATLAS_NETWORK_API_VERSION = 2`、`NetworkAtlas`、
 `NetworkData`、`NetworkLayoutPoint` 与 `prepareNetworkLayout`。旧宿主 v1 制品会被门禁拒绝。
 生产包精确白名单新增公共 `types/network-contract.d.ts`，其余源码、调试和 Wasm 泄漏门禁保持。
 
