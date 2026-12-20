@@ -42,11 +42,11 @@ export async function checkContract(root) {
   assert.equal(manifest.isDesktopOnly, true, "Mobile requires separate acceptance before changing this guard");
   assert.equal(pkg.license, "MIT");
   assert.equal(pkg.private, true, "Plugin is distributed through Obsidian releases, not npm publication");
-  assert.deepEqual(pkg.overrides?.["solid-js"], { seroval: "1.6.8", "seroval-plugins": "1.6.8" }, "Keep reviewed serialization security overrides pinned");
+  assert.deepEqual(pkg.overrides?.["solid-js"], { seroval: "1.6.12", "seroval-plugins": "1.6.12" }, "Keep reviewed serialization security overrides pinned");
   for (const name of ["seroval", "seroval-plugins"]) {
     const entries = Object.entries(lock.packages).filter(([key]) => key.endsWith(`node_modules/${name}`));
     assert.ok(entries.length > 0, `Missing security dependency ${name}`);
-    for (const [, entry] of entries) assert.equal(entry.version, "1.6.8", `Unreviewed serialization dependency ${name}`);
+    for (const [, entry] of entries) assert.equal(entry.version, "1.6.12", `Unreviewed serialization dependency ${name}`);
   }
   assert.equal(lock.packages[""].license, "MIT");
   assert.equal(lock.packages[`node_modules/${ATLAS}`].license, "SEE LICENSE IN LICENSE", "Atlas must retain its separate proprietary license, not inherit integration MIT");

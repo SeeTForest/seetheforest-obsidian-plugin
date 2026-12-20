@@ -32,8 +32,8 @@ Wasm 调试段。`build` 与 `ci:full` 同样执行此门禁；不修改保护�
 仅升级开发类型包 `obsidian` 到 1.13.0；运行最低版本仍是 1.11.7。设置页通过能力检测选择
 1.13+ 声明式渲染或旧宿主回退；重绘由 `requireApiVersion` 保护新 API 调用，
 使用同一行定义和持久化回调，保留 `identities` 数据。
-SolidJS 本体仍锁定 1.9.14，仅对其 `seroval` / `seroval-plugins` 固定覆盖为 1.6.8，
-避开 GHSA-p6vx-979v-rg4c；必须同时跑锁定安装、类型检查、设置与窗口生命周期测试和完整构建。
+SolidJS 本体仍锁定 1.9.14，仅对其 `seroval` / `seroval-plugins` 固定覆盖为 1.6.12，
+避开 GHSA-p6vx-979v-rg4c 与 [GHSA-f86p-h4j2-7qgj](https://github.com/advisories/GHSA-f86p-h4j2-7qgj)。必须同时跑锁定安装、类型检查、设置与窗口生命周期测试和完整构建。
 本轮不升级 Atlas、Blog 或官网。真实弹出窗口及设置搜索仍需宿主复验。
 
 官方审核说明（核验 2026-10-10）：[扫描与构建](https://docs.obsidian.md/community-directory/faq)、

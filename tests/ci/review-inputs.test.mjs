@@ -34,7 +34,8 @@ test("only approved compiled Atlas inputs are exceptions to vendor ignore rules"
 });
 test("README has an English product description before localized engineering details", async () => {
   const readme = await readFile(new URL("../../README.md", import.meta.url), "utf8");
-  const intro = readme.split("## 中文使用与工程说明")[0];
+  assert.match(readme, /README\.zh-CN\.md/);
+  const intro = readme;
   assert.match(intro, /Explore your notes as an interactive knowledge constellation/);
   assert.match(intro, /proprietary, closed-source dependency/);
   assert.match(intro, /1\.11\.7/);

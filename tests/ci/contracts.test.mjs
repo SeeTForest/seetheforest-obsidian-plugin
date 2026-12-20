@@ -62,10 +62,10 @@ test("manifest, version map, dependency and license drift are rejected", async (
   await copyFile(path.join(root, "ATLAS-RUNTIME-PERMISSION.txt"), path.join(dir, "ATLAS-RUNTIME-PERMISSION.txt"));
   await save();
   await checkContract(dir);
-  files["package-lock.json"].packages["node_modules/seroval"].version = "1.5.6";
+  files["package-lock.json"].packages["node_modules/seroval"].version = "1.6.8";
   await save();
   await assert.rejects(checkContract(dir), /Unreviewed serialization dependency/);
-  files["package-lock.json"].packages["node_modules/seroval"].version = "1.6.8";
+  files["package-lock.json"].packages["node_modules/seroval"].version = "1.6.12";
   files["package-lock.json"].packages[`node_modules/${ATLAS}`].license = "MIT";
   await save();
   await assert.rejects(checkContract(dir), /Atlas must retain/);

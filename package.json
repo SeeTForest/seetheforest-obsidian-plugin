@@ -1,6 +1,6 @@
 {
   "name": "seetheforest-obsidian-plugin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -42,8 +42,8 @@
   },
   "overrides": {
     "solid-js": {
-      "seroval": "1.6.8",
-      "seroval-plugins": "1.6.8"
+      "seroval": "1.6.12",
+      "seroval-plugins": "1.6.12"
     }
   }
 }
