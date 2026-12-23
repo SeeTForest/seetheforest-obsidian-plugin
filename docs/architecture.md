@@ -27,10 +27,13 @@ Atlas 的宿主接口由组件提供，插件用它连接自己实现的 Obsidia
   → 宿主 openFile / openLinkText
 ```
 
-## 0.2.0 的游戏与缓存
+## 0.3.0 的游戏与缓存
 
-游戏由每个面板通过 Atlas 1.2.0 的 `playMode` 启动。清除、恢复和指针物理由 Atlas 处理。
-插件接收 `onPlayEvent` 与 `onPlayField`，只维护本轮计数、首个 Markdown 笔记节点和分类，按需合成本地音效。
+游戏由每个面板通过 Atlas 1.4.0 的 `playMode` 启动。清除、恢复和指针物理由 Atlas 处理。
+插件启用与 Blog 相同的 blackHoleGrowth、weightedStars、urchinEnergy 和 0.85 引力比例。
+质量、吞吸进度、能量、充能锁定与容量均来自 Atlas 的 onPlayEvent 和 onPlayField，宿主不另算碰撞和成长。
+每个面板仅在当轮保留 Markdown 笔记引用，标题按阅读节奏显示，本轮列表每次展开 25 项。
+音效由当前窗口 Web Audio 按需合成，默认静音，退出时释放。
 切换、退出、查看首星、更新图或播放生成时恢复节点。游戏状态不参与工作区恢复。
 
 未打开面板时不扫描文件。按文件路径、mtime 和大小复用内存条目，Obsidian 的文件与元数据事件主动使条目失效。

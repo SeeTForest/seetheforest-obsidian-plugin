@@ -180,6 +180,11 @@ export class AtlasRuntime {
     }
     const props: NetworkAtlasProps = {
       get playMode() { return mode(); },
+      // Match the signed Atlas options used by the Blog, without any host physics.
+      blackHoleStrengthScale: 0.85,
+      blackHoleGrowth: true,
+      weightedStars: true,
+      urchinEnergy: true,
       onPlayEvent: (event) => controls.games.event(event),
       onPlayField: (field) => controls.games.field(field),
       get data() {

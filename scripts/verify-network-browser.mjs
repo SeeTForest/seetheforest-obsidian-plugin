@@ -225,24 +225,89 @@ try {
     const dock = page.locator(".stf-play");
     const click = (name) => dock.getByRole("button", { name, exact: true }).click();
     const sweep = async () => {
+      // Start with small stars within the initial capture limit. Hover long
+      // enough for the engine to digest them instead of racing across a hub.
+      const targets = await page.evaluate(() => [...window.prepared.seed]
+        .sort((a,b) => a.visualRadius - b.visualRadius).slice(0, 8));
+      const scale = Math.min(viewport.width / 1000, viewport.height / 700);
+      for (const target of targets) {
+        await page.mouse.move(viewport.width / 2 + (target.x - 500) * scale,
+          viewport.height / 2 + (target.y - 350) * scale, {steps: 10});
+        await page.waitForTimeout(270);
+        if (await dock.locator(".stf-play-star").isVisible()) return;
+      }
       for (const y of [0.45, 0.55, 0.35, 0.65]) {
         await page.mouse.move(viewport.width * 0.26, viewport.height * y);
         await page.mouse.move(viewport.width * 0.74, viewport.height * y, { steps: 20 });
         if (await dock.locator(".stf-play-star").isVisible()) break;
+      }
+      if (!(await dock.locator(".stf-play-star").isVisible())) {
+        console.log(await dock.innerText(), errors);
+        await page.screenshot({path:path.join(output, viewport.width+"-sweep.png")});
       }
       await dock.locator(".stf-play-star").waitFor({state:"visible", timeout:5000});
     };
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
     await click("黑洞吸星");
     await page.waitForSelector('[data-play-mode="black-hole"]');
+    await page.evaluate(() => {
+      const start = OscillatorNode.prototype.start;
+      window.playNotes = 0;
+      OscillatorNode.prototype.start = function (...args) {
+        window.playNotes++;
+        return start.apply(this, args);
+      };
+    });
     await click("音效关");
+    await click("星海潮汐");
+    await click("绒音钢琴");
+    await click("暖木水滴");
     await sweep();
+    const metric = dock.locator(".stf-play-metric");
+    await page.waitForFunction(() => document.querySelector(".stf-play-metric")?.title.includes("%"));
+    assert.match(await metric.textContent(), /^质量 [1-9]/);
+    assert.ok(await page.locator(".stf-play-recent").isVisible());
+    assert.ok(await page.evaluate(() => window.playNotes > 4));
+    const mass = await metric.textContent();
+    const growth = await metric.getAttribute("title");
     await page.screenshot({path:path.join(output, viewport.width+"-black-hole.png")});
-    await click("戳泡泡");
+    await page.evaluate(() => document.getElementById("stage").dataset.showTitles = "false");
+    assert.ok(await page.locator(".stf-play-recent").isHidden());
+    await page.evaluate(() => document.getElementById("stage").dataset.showTitles = "true");
+    await click("刺刺球");
     await page.waitForSelector('[data-play-mode="urchin"]');
     assert.ok(await dock.locator(".stf-play-star").isHidden());
+    await page.evaluate(() => {
+      const bar = document.querySelector(".stf-play progress");
+      window.charge = [];
+      new MutationObserver(() => {
+        if (!bar.hidden) window.charge.push([bar.value, bar.max, bar.dataset.ready]);
+      }).observe(bar, { attributes: true });
+    });
     await sweep();
+    const reserve = dock.locator("progress");
+    await reserve.waitFor({ state: "visible", timeout: 5000 });
+    assert.ok(await reserve.evaluate(el => el.max > 0 && el.value <= el.max));
+    assert.ok(await page.locator(".stf-play-recent").isHidden());
+    for (let i = 0; i < 10; i++) {
+      await page.mouse.move(viewport.width * (i % 2 ? 0.74 : 0.26),
+        viewport.height * (0.33 + 0.04 * i), {steps: 12});
+      if (await reserve.evaluate(el => el.max >= 10)) break;
+    }
+    const power = await page.evaluate(() => window.charge);
+    assert.ok(power.some(([n, max]) => n < max), "collisions consume energy");
+    assert.ok(power.some(([, max]) => max > 8), "successful hits grow capacity");
+    await page.screenshot({path:path.join(output, viewport.width+"-urchin.png")});
+    await page.mouse.move(6, viewport.height - 8);
+    await page.waitForFunction(() => {
+      const bar = document.querySelector(".stf-play progress");
+      return bar?.dataset.ready === "true" && bar.value === bar.max;
+    }, undefined, { timeout: 6500 });
+    const capacity = await reserve.evaluate(el => el.max);
+    await dock.getByRole("button", { name: /本轮笔记/ }).click();
+    assert.ok(await dock.locator(".stf-play-history button:visible").count() >= 2);
     await click("恢复星星");
+    assert.ok(await dock.locator(".stf-play-history").isHidden());
     await page.waitForTimeout(350);
     assert.ok(await dock.locator(".stf-play-star").isHidden());
     await sweep();
@@ -259,7 +324,7 @@ try {
     await click("黑洞吸星");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
-    await click("戳泡泡");
+    await click("刺刺球");
     await page.evaluate(() => window.mounted.update(window.graph, window.prepared.seed, {}));
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
     await page.evaluate(() => {
@@ -278,7 +343,7 @@ try {
       keyboard: true,
       dragAndSettle: true,
       assembly: true,
-      playAndRestore: true, firstStarReading: true,
+      playAndRestore: true, firstStarReading: true, mass, growth, capacity,
       externalRequests: 0,
       pageErrors: 0,
     });

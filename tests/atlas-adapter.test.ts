@@ -149,6 +149,11 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
     },
   );
   assert.equal(captured.data, graph);
+  assert.equal(captured.playMode, undefined);
+  assert.equal(captured.blackHoleStrengthScale, 0.85);
+  assert.equal(captured.blackHoleGrowth, true);
+  assert.equal(captured.weightedStars, true);
+  assert.equal(captured.urchinEnergy, true);
   assert.equal(captured.data, captured.data, "Network input identity remains stable between reads");
   assert.equal(captured.selectedId, undefined);
   assert.equal(opened, undefined);

@@ -9,7 +9,7 @@ export function verifyHostApi(verified) {
   const data = verified.read("types/index.d.ts").toString();
   if (!types.includes("ATLAS_NETWORK_API_VERSION = 2") || !types.includes("function NetworkAtlas("))
     throw Error("Atlas signed release must provide network API v2.");
-  for (const field of ["interface NetworkData", "interface NetworkLayoutPoint", "runtimeAssets?:", "onSelect?", "onContextMenu?", "selectionObstacle?", "nodeColors?", "playMode?", "onPlayEvent?", "onPlayField?", "restoreClearedNodes?", "black-hole", "urchin"])
+  for (const field of ["interface NetworkData", "interface NetworkLayoutPoint", "runtimeAssets?:", "onSelect?", "onContextMenu?", "selectionObstacle?", "nodeColors?", "playMode?", "onPlayEvent?", "onPlayField?", "restoreClearedNodes?", "blackHoleStrengthScale?", "blackHoleGrowth?", "weightedStars?", "urchinEnergy?", "mass?", "growth?", "digestion?", "contactRadius?", "maxCaptureRadius?", "energy?", "energyCapacity?", "energyReady?", "black-hole", "urchin"])
     if (!contract.includes(field)) throw Error(`Atlas network API v2 is missing ${field}`);
   if (!data.includes("prepareNetworkLayout")) throw Error("Atlas network API v2 lacks prepareNetworkLayout");
 }

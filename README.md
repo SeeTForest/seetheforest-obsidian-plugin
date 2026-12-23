@@ -23,11 +23,16 @@ engine connects published writing. Your own graph runs locally in Obsidian.
 - Use independent graph panels and a keyboard-accessible note list.
 - Toggle graph titles and region names per panel to see the network without text
   labels; hover previews, the reading card and the note list remain available.
-- Try **Black Hole** (黑洞吸星) or **Bubble Pop** (戳泡泡) in the top left.
-  Move the pointer across stars, then choose your first discovery to inspect it.
-  Pop stars in three different groups to complete a chord. Sound is opt-in.
+- Start **Black Hole** (黑洞吸星) in the top left. Hover near small stars
+  to absorb them. As the hole gains mass it can draw in larger stars.
+  Recent titles appear at the bottom of the graph.
+- Switch to **Urchin** (刺刺球) and sweep across stars. Each hit uses energy.
+  Your capacity grows with successful hits. When the spikes retract, pause
+  for a half charge. Pop stars from three different groups to complete a chord.
+- Turn on sound with 音效关, then click the voice name to switch timbres.
+  Select your first star or a note from 本轮笔记 to preview it before reading.
   Restore stars with 恢复星星, or press Esc to return to exploration.
-  Games affect only the current panel. Your files and links stay intact.
+  Each round belongs to one panel. Your files and links stay intact.
 - Reopen an unchanged graph faster with two in-memory layouts. Search reads
   bodies only when needed. Use the clear-cache command (清除星图内存缓存)
   to release reusable data or 重新读取 to rebuild from Obsidian.
@@ -40,7 +45,7 @@ This release targets **desktop Obsidian 1.11.7 or later**. Mobile is not yet
 supported. Some controls currently use Chinese labels. The plugin complements
 the native Graph view; it does not implement every advanced native Graph option.
 
-Plugin **0.2.1** bundles signed **Atlas 1.2.0 / Network API v2**.
+Plugin **0.3.0** bundles signed **Atlas 1.4.0 / Network API v2**.
 Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
 Check the version shown there when updating.
 

@@ -35,9 +35,10 @@ test("network contract rejects legacy or incomplete Atlas packages", () => {
   const verified = (types) => ({ read: () => Buffer.from(types) });
   assert.throws(() => verifyHostApi(verified("ATLAS_HOST_API_VERSION host?:")), /network API v2/);
   assert.throws(() => verifyHostApi(verified("ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas(")), /missing interface NetworkData/);
-  const complete = "ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas( interface NetworkData interface NetworkLayoutPoint runtimeAssets?: onSelect? onContextMenu? selectionObstacle? nodeColors? playMode? onPlayEvent? onPlayField? restoreClearedNodes? black-hole urchin prepareNetworkLayout";
+  const complete = "ATLAS_NETWORK_API_VERSION = 2 function NetworkAtlas( interface NetworkData interface NetworkLayoutPoint runtimeAssets?: onSelect? onContextMenu? selectionObstacle? nodeColors? playMode? onPlayEvent? onPlayField? restoreClearedNodes? blackHoleStrengthScale? blackHoleGrowth? weightedStars? urchinEnergy? mass? growth? digestion? contactRadius? maxCaptureRadius? energy? energyCapacity? energyReady? black-hole urchin prepareNetworkLayout";
   assert.doesNotThrow(() => verifyHostApi(verified(complete)));
-  assert.throws(() => verifyHostApi(verified(complete.replace("restoreClearedNodes?", ""))), /restoreClearedNodes/);
+  for (const key of ["restoreClearedNodes?", "urchinEnergy?", "weightedStars?", "blackHoleGrowth?", "energyReady?", "mass?", "digestion?"])
+    assert.throws(() => verifyHostApi(verified(complete.replace(key, ""))), /is missing/);
   assert.throws(() => verifyHostApi(verified(complete.replace("prepareNetworkLayout", ""))), /prepareNetworkLayout/);
 });
 

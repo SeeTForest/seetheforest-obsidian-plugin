@@ -226,9 +226,9 @@ Actions SHA 另经各自官方仓库 `git ls-remote` 核对 Tag。
 [Obsidian 开发者政策](https://docs.obsidian.md/community-directory/developer-policies)
 仍需在正式提交前再核验；本 CI 不代表官方接受闭源依赖。
 
-## 0.2.0 发行检查与启动基准
+## 0.3.0 发行检查与启动基准
 
-签名 Atlas 1.2.0 的归档 SHA-256 为 `14c514188981111fb942c77dfbfbfb6db8b7165b55cd58234d23321f8fcdd9f6`。
+签名 Atlas 1.4.0 的归档 SHA-256 为 `113b79a16a2352417832a427d347603f4a3f07858140f731b2b2d8e96942d172`。
 仓库包含构建所需的受保护输入，直接运行 `npm run verify:review-inputs`、`npm ci --ignore-scripts`、
 `npm run ci:full` 和 `npm run verify:network-browser`。不使用历史私有 0.1.7 下载步骤。
 浏览器测试覆盖小游戏、首星预览、恢复与原有图交互。真实 Obsidian 与商店状态分别核验。

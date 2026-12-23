@@ -672,3 +672,49 @@
   .stf-network .atlas-edge-visibility { top: 64px; right: auto; left: 16px; }
   .stf-network .stf-network-trail { top: 110px; }
 }
+
+.stf-network .stf-play-metric { color: var(--accent-gold); }
+.stf-network .stf-play progress {
+  width: 56px;
+  height: 6px;
+  margin: 0;
+  accent-color: var(--accent-gold);
+}
+.stf-network .stf-play progress[data-ready="false"] { opacity: 0.55; }
+.stf-network .stf-play .stf-play-history:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: min(200px, 30vh);
+  overflow-y: auto;
+  border-top: 1px solid var(--line-strong);
+  padding: 4px;
+}
+.stf-network .stf-play-history button {
+  display: block;
+  text-align: left;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.stf-network .stf-play-history button[hidden],
+.stf-network .stf-play progress[hidden],
+.stf-atlas-host[data-show-titles="false"] .stf-play-recent { display: none; }
+.stf-network .stf-play-recent {
+  position: absolute;
+  z-index: 4;
+  left: 24px;
+  bottom: 26px;
+  max-width: min(45%, 360px);
+  pointer-events: none;
+  color: var(--accent-gold);
+  font-size: 13px;
+  line-height: 1.7;
+  text-shadow: 0 1px 4px var(--surface-control);
+}
+.stf-play-recent > div {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.stf-play-recent > div:nth-child(2) { opacity: 0.74; }
+.stf-play-recent > div:nth-child(3) { opacity: 0.48; }
