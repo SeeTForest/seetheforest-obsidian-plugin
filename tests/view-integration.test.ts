@@ -365,6 +365,14 @@ for (const modernSettings of [false, true]) {
       if (modernSettings) tab.update();
       else tab.display();
       assert.equal(tab.renders, modernSettings ? 1 : undefined);
+      let cleared = 0;
+      f.plugin.app.saveLocalStorage = (_key: string, value: unknown) => {
+        assert.equal(value, null);
+        cleared++;
+      };
+      await tab.containerEl.settings.get("重启后复用全局星图布局").change(false);
+      assert.equal(cleared, 1);
+      assert.equal(f.plugin.saved.at(-1).settings.cacheLayout, false);
       await tab.containerEl.settings.get("排除条件").change("path:archive\n\n tag:hidden ");
       assert.deepEqual(f.plugin.settings.exclusions, ["path:archive", "tag:hidden"]);
       assert.deepEqual(f.plugin.saved.at(-1).settings.exclusions, ["path:archive", "tag:hidden"]);
@@ -504,6 +512,7 @@ test("keyboard note menu uses the focused row's document and file-menu public ev
   const f = await fixture();
   try {
     const view = await f.view();
+    view.contentEl.find((el: ElementDouble) => el.cls === "stf-toggle-panel")!.events.get("click")!();
     const button = view.contentEl.find((el: ElementDouble) => el.cls === "stf-note-link")!;
     let prevented = 0;
     button.events.get("keydown")({ key: "F10", shiftKey: true,
@@ -776,6 +785,12 @@ test("sidebar groups controls and exposes local options only in a local graph", 
       view.contentEl.find((el: ElementDouble) => el.cls === cls)!;
     assert.equal(find("stf-local-controls").hidden, true);
     assert.equal(find("stf-scope").text, "全局星图");
+    const panel = find("stf-toggle-panel");
+    assert.equal(find("stf-sidebar").hidden, true);
+    assert.equal(find("stf-note-list").children.length, 0);
+    panel.events.get("click")!();
+    assert.equal(panel.attributes["aria-expanded"], "true");
+    assert.equal(find("stf-sidebar").hidden, false);
     assert.equal(find("stf-filters").parentElement, find("stf-sidebar"));
     assert.equal(find("stf-text").parentElement, find("stf-sidebar"));
     assert.equal(find("stf-atlas-host").parentElement, find("stf-atlas-frame"));
@@ -809,6 +824,7 @@ test("note rows distinguish duplicate titles by path, preserve navigation and sh
       f.plugin.ids,
     );
     const view = await f.view();
+    view.contentEl.find((el: ElementDouble) => el.cls === "stf-toggle-panel")!.events.get("click")!();
     const list = view.contentEl.find(
       (el: ElementDouble) => el.cls === "stf-note-list",
     )!;

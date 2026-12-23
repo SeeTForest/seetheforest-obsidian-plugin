@@ -15,6 +15,7 @@ import {
 } from "obsidian";
 import { AtlasRuntime } from "./atlas-adapter";
 import { afterLoadingPaint, watchAtlasReady } from "./atlas-readiness";
+import { LayoutCache } from "./layout-cache";
 import { LoadingStatus } from "./loading-status";
 import {
   buildGraph,
@@ -40,6 +41,7 @@ export default class ForestPlugin extends Plugin {
   settings = normalizeSettings(undefined);
   ids = new Identities();
   runtime = new AtlasRuntime();
+  layoutCache!: LayoutCache;
   index?: IndexedGraph;
   error = "正在等待笔记索引…";
   ready = false;
@@ -59,6 +61,7 @@ export default class ForestPlugin extends Plugin {
     const data = loaded && typeof loaded === "object" ? loaded as Record<string, unknown> : {};
     if (!this.alive) return;
     this.settings = normalizeSettings(data?.settings);
+    this.layoutCache = new LayoutCache(this.app);
     this.ids = new Identities(data?.identities);
     this.registerView(VIEW, (leaf) => new ForestView(leaf, this));
     this.addRibbonIcon("network", "打开 Atlas 全局星图", () => {
@@ -85,11 +88,13 @@ export default class ForestPlugin extends Plugin {
     });
     this.addCommand({
       id: "clear-cache",
-      name: "清除星图内存缓存",
+      name: "清除星图缓存",
       callback: () => {
         this.runtime.clearLayouts();
         this.entries = new Map();
-        new Notice("已清除缓存。当前星图和搜索结果保留，关闭面板后释放。");
+        new Notice(this.layoutCache.clear()
+          ? "已清除星图缓存，当前视图保留。"
+          : "已清除内存缓存，未能清除本机布局缓存。");
       },
     });
     this.addSettingTab(new ForestSettings(this.app, this));
@@ -211,6 +216,7 @@ export default class ForestPlugin extends Plugin {
     }
   }
   rebuild(): void {
+    this.layoutCache.clear();
     this.entries = new Map();
     this.runtime.clearLayouts();
     this.views().forEach((view) => view.invalidateLayout());
@@ -319,13 +325,20 @@ class ForestView extends ItemView {
     this.syncControls = [];
     this.contentEl.addClass("stf-view");
     const tools = this.contentEl.createDiv({ cls: "stf-toolbar" });
-    const scope = tools.createSpan({ cls: "stf-scope" });
+    const identity = tools.createDiv({ cls: "stf-identity" });
+    identity.createSpan({ cls: "stf-brand", text: "见林" });
+    const scope = identity.createSpan({ cls: "stf-scope" });
     this.syncControls.push(() => {
       scope.setText(this.local ? "局部星图" : "全局星图");
     });
-    const search = tools.createEl("input", {
+    this.status = tools.createDiv({
+      cls: "stf-status",
+      attr: { role: "status", "aria-live": "polite" },
+    });
+    const field = tools.createEl("label", { cls: "stf-search" });
+    const search = field.createEl("input", {
       type: "search",
-      placeholder: "搜索：词语、path:、tag:、[属性:值]",
+      placeholder: "搜索笔记、path:、tag:、[属性:值]",
     });
     search.value = this.options.query;
     this.syncControls.push(() => {
@@ -335,18 +348,35 @@ class ForestView extends ItemView {
     this.registerDomEvent(search, "input", () => {
       this.updateOptions({ query: search.value });
     });
-    const retry = tools.createEl("button", { text: "重新读取" });
+    const retry = tools.createEl("button", {
+      cls: "stf-refresh",
+      attr: { "aria-label": "重新读取", title: "重新读取笔记与链接" },
+    });
     this.registerDomEvent(retry, "click", () => {
       this.plugin.rebuild();
     });
-    this.status = this.contentEl.createDiv({
-      cls: "stf-status",
-      attr: { role: "status", "aria-live": "polite" },
+    const togglePanel = tools.createEl("button", {
+      cls: "stf-toggle-panel",
+      text: "筛选与笔记",
+      attr: { "aria-expanded": "false" },
     });
     const workspace = this.contentEl.createDiv({ cls: "stf-workspace" });
     const sidebar = workspace.createEl("aside", {
       cls: "stf-sidebar",
       attr: { "aria-label": "星图范围与笔记导航" },
+    });
+    sidebar.hidden = true;
+    this.registerDomEvent(togglePanel, "click", () => {
+      sidebar.hidden = !sidebar.hidden;
+      togglePanel.setAttribute("aria-expanded", String(!sidebar.hidden));
+      if (!sidebar.hidden && details.open) this.renderText();
+    });
+    this.registerDomEvent(sidebar, "keydown", (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      sidebar.hidden = true;
+      togglePanel.setAttribute("aria-expanded", "false");
+      togglePanel.focus({ preventScroll: true });
     });
     const controls = sidebar.createEl("details", { cls: "stf-filters" });
     controls.open = true;
@@ -356,7 +386,7 @@ class ForestView extends ItemView {
       scopeNote.setText(
         this.local
           ? `围绕：${this.centerPath || "请先选择笔记"}`
-          : "显示整个笔记库中的关系。筛选仅影响当前面板。",
+          : "筛选只影响当前星图。",
       );
     });
     const visibility = controls.createDiv({ cls: "stf-filter-group" });
@@ -380,7 +410,7 @@ class ForestView extends ItemView {
     appearance.createEl("h3", { text: "星图外观" });
     new Setting(appearance)
       .setName("显示标题")
-      .setDesc("显示节点标题与分区名称。关闭后仍可悬停预览、选择节点或从笔记列表阅读。")
+      .setDesc("隐藏后仍可悬停预览。")
       .addToggle((toggle) => {
         toggle.setValue(this.options.showTitles).onChange((showTitles) => {
           this.options = normalizeViewOptions({ ...this.options, showTitles });
@@ -446,7 +476,7 @@ class ForestView extends ItemView {
     details.createEl("summary", { text: "笔记列表" });
     details.createEl("p", {
       cls: "stf-panel-hint",
-      text: "点击条目打开原文；也支持键盘与屏幕阅读器。",
+      text: "点击标题或按回车打开原文。",
     });
     this.text = details.createEl("ul", {
       cls: "stf-note-list",
@@ -577,7 +607,11 @@ class ForestView extends ItemView {
         this.layoutAbort = controller;
         this.loading?.begin(graph.nodes.length, graph.edges.length, Boolean(this.mounted));
         void this.plugin.runtime
-          .prepare(graph, controller.signal)
+          .prepare(graph, controller.signal,
+            !this.local && !this.options.query.trim() && this.plugin.settings.cacheLayout
+              ? this.plugin.layoutCache : undefined,
+            (phase) => this.loading?.setPhase(phase),
+          )
           .then(async (prepared) => {
             if (controller.signal.aborted || !this.stage) return;
             this.loading?.setPhase("display");
@@ -624,7 +658,7 @@ class ForestView extends ItemView {
     }
   }
   private renderText(current?: NetworkData): void {
-    if (!this.text) return;
+    if (!this.text || this.text.parentElement?.parentElement?.hidden) return;
     this.text.empty();
     this.listRevision = this.plugin.ids.revision;
     try {
@@ -816,6 +850,19 @@ class ForestSettings extends PluginSettingTab {
         name: "隐私与离线运行",
         desc: "所有笔记只在当前设备读取。Atlas 保留黑曜石星图视觉；原生 Graph 功能对照见插件 README。",
         render: () => {},
+      },
+      {
+        name: "重启后复用全局星图布局",
+        desc: "在本机为当前库保留一份大图布局，输入改变时重新计算。不保存笔记标题或正文。关闭后清除这份缓存。",
+        render: (row) => {
+          row.addToggle((toggle) => toggle.setValue(this.plugin.settings.cacheLayout)
+            .onChange(async (value) => {
+              this.plugin.settings.cacheLayout = value;
+              if (!value && !this.plugin.layoutCache.clear())
+                new Notice("已停用复用，未能清除本机布局缓存。");
+              await this.plugin.persist();
+            }));
+        },
       },
       {
         name: "排除条件",

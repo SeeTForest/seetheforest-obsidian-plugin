@@ -103,7 +103,7 @@ test("games isolate temporary progress, ignore non-notes and release optional so
   pop("tag:a", "note:a", "note:a", "note:d");
   assert.equal(find("领域 1/3").title, "A");
   assert.equal(opened, 0);
-  find("音效关").click();
+  find("开启音效").click();
   pop("note:b", "note:c");
   assert.deepEqual(tones, [523, 392, 494, 587]);
   assert.equal(find("三领域和弦").title, "A · B · C");

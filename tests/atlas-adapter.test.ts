@@ -10,7 +10,7 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
     external: ["solid-js", "solid-js/web", "@seetheforest/atlas/solid", "./runtime-assets", "./network-controls"],
     define: { __ATLAS_ASSETS__: "{}" },
   });
-  for (const finish of ["success", "abort", "timeout", "worker-error"] as const) {
+  for (const finish of ["success", "abort", "timeout", "worker-error", "shared", "independent-seeds"] as const) {
     const timers = new Map<number, () => void>();
     let cleared = 0;
     let terminated = 0;
@@ -39,7 +39,19 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
     await runtime.load();
     const controller = new AbortController();
     const preparing = runtime.prepare({ nodes: [], edges: [] }, controller.signal);
-    if (finish === "success") {
+    if (finish === "shared" || finish === "independent-seeds") {
+      const firstWorker = worker;
+      const second = runtime.prepare({ nodes: [], edges: [] }, new AbortController().signal);
+      assert.equal(firstWorker, worker);
+      if (finish === "shared") {
+        controller.abort();
+        await assert.rejects(preparing, /Cancelled/);
+        assert.equal(terminated, 0);
+      }
+      worker.onmessage({ data: { seed: [{ x: 1 }] } });
+      if (finish === "independent-seeds") (await preparing).seed[0].x = 100;
+      assert.equal((await second).seed[0].x, 1);
+    } else if (finish === "success") {
       worker.onmessage({ data: { seed: [] } });
       assert.deepEqual(await preparing, { seed: [] });
     } else {
@@ -166,6 +178,8 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
   assert.deepEqual(opened, [node, event]);
   captured.onContextMenu(node.id, event);
   assert.deepEqual(context, [node, event]);
+  assert.equal(captured.edgeVisibility, "none");
+  assert.equal(actions.initialEdges, "none");
   actions.edges("skeleton");
   assert.equal(captured.edgeVisibility, "skeleton");
   mounted.update(graph, [], { [node.id]: "#aabbcc" });

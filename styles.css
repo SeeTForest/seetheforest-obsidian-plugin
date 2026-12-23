@@ -1,3 +1,4 @@
+.stf-view,
 .stf-atlas-host {
   color-scheme: dark;
   --space-0: 0;
@@ -221,34 +222,179 @@
   --accent-active: var(--path-accent);
 }
 
+/* Mist paper follows the owning Obsidian window. Keep all tokens local. */
+.theme-light :is(.stf-view, .stf-atlas-host) {
+  color-scheme: light;
+  --graph-field-base: #fffdf8;
+  --graph-field-raised: #fffaf5;
+  --graph-field-deep: #f8eee5;
+  --bg-primary: #fffaf5;
+  --surface-control: #fffaf5;
+  --surface-panel-strong: #fffaf5;
+  --material-surface-2: #f3e6df;
+  --material-surface-hover: #ddcfd0;
+  --text-primary: #352839;
+  --text-secondary: #55404a;
+  --text-muted: #735967;
+  --text-faint: var(--text-muted);
+  --accent-gold: #98374a;
+  --accent-gold-strong: #a03d47;
+  --accent-gold-soft: rgb(152 55 74 / 10%);
+  --line: rgb(53 40 57 / 13%);
+  --line-soft: rgb(53 40 57 / 8%);
+  --line-strong: rgb(53 40 57 / 24%);
+  --node-understory: #69849f;
+  --node-note: #426489;
+  --node-canopy: #305f89;
+  --node-featured: #305f89;
+  --node-moc: #98374a;
+  --node-source: #756478;
+  --node-core: #fff;
+  --node-selected: #155e73;
+  --node-hover: #155e73;
+  --domain-overview: #715273;
+  --domain-ai: #355480;
+  --domain-engineering: #3d5978;
+  --domain-health: #497477;
+  --domain-social: #855675;
+  --domain-business: #b45f43;
+  --domain-humanities: #b65757;
+  --domain-finance: #b37240;
+  --domain-learning: #535d85;
+  --graph-label-primary: var(--text-primary);
+  --graph-label-secondary: var(--text-secondary);
+  --graph-label-muted: var(--text-muted);
+  --graph-label-focus: var(--text-primary);
+  --node-label-strong: var(--text-primary);
+  --node-label-selected: var(--text-primary);
+  --node-label-stroke: var(--graph-field-base);
+  --edge-path: #ad6b24;
+  --edge-base: rgb(61 89 120 / 18%);
+  --edge-structure: rgb(61 89 120 / 31%);
+  --edge-selected: rgb(173 107 36 / 82%);
+  --edge-hover: rgb(21 94 115 / 62%);
+  --shadow-panel: 0 18px 54px rgb(53 40 57 / 9%);
+}
 .stf-view {
   container: stf-view / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 10px;
   overflow: auto;
-  padding: 12px;
+  font-family: var(--font-sans);
+  --background-primary: var(--graph-field-base);
+  --background-secondary: var(--graph-field-raised);
+  --background-modifier-border: var(--line);
+  --background-modifier-hover: var(--material-surface-2);
+  --text-normal: var(--text-primary);
+  --interactive-accent: var(--accent-gold);
+  --toggle-thumb-color: var(--text-primary);
+  --toggle-bg: var(--material-surface-hover);
+  --toggle-bg-enabled: var(--accent-gold);
+  --toggle-thumb-enabled: var(--graph-field-base);
+  --input-height: 30px;
+  --text-on-accent: var(--graph-field-base);
+  background: var(--graph-field-base);
+  color: var(--text-secondary);
 }
-.stf-toolbar {
+.view-content.stf-view, .stf-view { padding: 0; }
+.stf-toolbar, .stf-identity, .stf-search, .stf-toolbar button {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
   align-items: center;
 }
-.stf-scope {
-  font-size: 13px;
+.stf-toolbar {
+  padding: 12px clamp(12px, 2.2cqw, 32px);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.stf-identity {
+  gap: 12px;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--text-primary);
   white-space: nowrap;
+}
+.stf-scope {
+  border-left: 1px solid var(--line-strong);
+  padding-left: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.stf-toolbar .stf-status {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  margin: 0 auto 0 8px;
+}
+.stf-search {
+  flex: 0 1 clamp(220px, 27cqw, 410px);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 10px;
+  background: var(--surface-control);
+  color: var(--text-muted);
+}
+.stf-search:focus-within { border-color: var(--accent-gold); }
+.stf-toolbar .stf-search input {
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  font: inherit;
+  font-size: 12px;
+  height: 32px;
+  width: 100%;
+  min-width: 0;
+}
+.stf-toolbar .stf-search input::placeholder { color: var(--text-muted); }
+.stf-toolbar button {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid transparent;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.stf-toolbar .stf-refresh { width: 34px; padding: 0; justify-content: center; }
+.stf-toolbar button:is([aria-expanded="true"],:hover) {
+  color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+  border-color: var(--line-strong);
+}
+@container stf-view (max-width: 690px) {
+  .stf-search { order: 1; flex: 1 1 100%; }
+  .stf-toolbar { gap: 5px; padding: 8px 12px; }
+  .stf-toolbar .stf-status { margin-left: auto; }
+}
+@container stf-view (max-width: 465px) {
+  .stf-brand { display: none; }
+  .stf-scope { padding-left: 0; border: 0; }
+  .stf-toolbar .stf-status { order: 2; margin: 0; }
+  .stf-identity { margin-right: auto; }
 }
 .stf-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) clamp(234px, 22cqw, 310px);
   grid-template-areas: "atlas sidebar";
-  gap: 12px;
   flex: 1;
   min-height: 340px;
 }
+.stf-workspace:has(.stf-sidebar[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  grid-template-areas: "atlas";
+}
+.stf-sidebar[hidden] { display: none; }
 .stf-sidebar {
+  border-left: 1px solid var(--line);
+  background: var(--graph-field-raised);
+  padding: 0 4px;
   grid-area: sidebar;
   min-width: 0;
   min-height: 0;
@@ -262,7 +408,14 @@
   min-width: 0;
   min-height: 340px;
 }
-/* Atlas 1.2.0 text-layer compatibility contract. Preserve measured geometry;
+/* Obsidian themes may otherwise give transparent label buttons a raised face. */
+.stf-atlas-host button.pixi-graph__label {
+  background: transparent;
+  box-shadow: none;
+  height: auto;
+  border: none;
+}
+/* Atlas 1.4.0 text-layer compatibility contract. Preserve measured geometry;
    never hide the canvas, Inspector, hover preview, or accessible note list. */
 .stf-atlas-host[data-show-titles="false"] .pixi-graph__labels,
 .stf-atlas-host[data-show-titles="false"] .pixi-graph__label,
@@ -288,7 +441,7 @@
   width: min(100%, 380px);
   padding: 20px;
   border: 1px solid var(--background-modifier-border);
-  border-radius: 10px;
+  border-radius: 5px;
   background: var(--background-primary);
   color: var(--text-normal);
   line-height: 1.6;
@@ -307,9 +460,8 @@
 }
 .stf-sidebar > details {
   background: var(--background-secondary);
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 10px;
-  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
   overflow: hidden;
 }
 .stf-sidebar summary {
@@ -320,7 +472,7 @@
   text-align: left;
 }
 .stf-sidebar summary::marker {
-  color: var(--text-muted);
+  color: var(--accent-gold);
 }
 .stf-sidebar summary:focus-visible,
 .stf-sidebar .stf-note-link:focus-visible {
@@ -358,7 +510,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 0;
+  padding: 7px 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -385,17 +537,20 @@
 .stf-sidebar .setting-item-control select {
   max-width: 96px;
 }
-.stf-toolbar input {
-  flex: 1;
-  min-width: 160px;
-}
-.stf-status {
+.stf-sidebar .setting-item-description {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 11px;
+}
+.stf-sidebar .checkbox-container.is-enabled { background-color: var(--accent-gold); }
+.stf-sidebar .checkbox-container.is-enabled::after { background-color: var(--graph-field-base); }
+.stf-sidebar .setting-item-control select { color: var(--text-primary); background-color: var(--surface-control); }
+.stf-sidebar .stf-note-link:focus-visible, .stf-network button:focus-visible,
+.stf-network a:focus-visible, .stf-toolbar button:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
 }
 .stf-atlas-host {
   min-width: 0;
-  border-radius: 10px;
   flex: 1;
   min-height: 340px;
   overflow: hidden;
@@ -434,7 +589,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px 6px;
+  padding: 3px 5px;
   border: 1px solid var(--line-strong);
   border-radius: 4px;
   background: color-mix(in srgb, var(--surface-control) 96%, transparent);
@@ -471,9 +626,9 @@
 }
 .stf-network .atlas-assembly-controls[hidden] { display: none; }
 .stf-network .atlas-assembly-controls button {
-  background: transparent;
-  border: 1px solid var(--text-muted);
-  border-radius: 2px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-control);
+  border-radius: 4px;
   padding: 6px 10px;
   color: inherit;
   font-size: 12px;
@@ -484,7 +639,11 @@
   position: absolute;
   z-index: 6;
   right: 24px;
-  bottom: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100% - 148px);
+  overflow: auto;
+  overflow-wrap: anywhere;
   width: 300px;
   padding: 24px;
   border: 1px solid var(--line);
@@ -492,7 +651,7 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--surface-panel-strong) 98%, var(--graph-field-deep));
   color: var(--text-primary);
-  box-shadow: 0 12px 48px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.01);
+  box-shadow: var(--shadow-panel);
 }
 .stf-network .atlas-inspector__close {
   position: absolute;
@@ -510,7 +669,7 @@
   font-size: 22px;
   line-height: 1;
 }
-.stf-network .atlas-inspector__index { color: var(--text-faint); font-size: 8px; }
+.stf-network .atlas-inspector__index { display: block; padding-right: 30px; color: var(--text-muted); font-size: 11px; }
 .stf-network .atlas-inspector h3 { margin: 12px 0 8px; font-size: 21px; line-height: 1.25; }
 .stf-network .atlas-inspector__relation {
   display: grid;
@@ -522,7 +681,7 @@
   font-size: 13px;
   line-height: 1.72;
 }
-.stf-network .atlas-inspector__relation span { color: var(--text-faint); font-size: 10px; }
+.stf-network .atlas-inspector__relation summary { color: var(--text-muted); cursor: pointer; font-size: 12px; }
 .stf-network .atlas-inspector__primary {
   display: flex;
   justify-content: space-between;
@@ -537,8 +696,8 @@
 }
 .stf-network .atlas-inspector__primary:hover { color: var(--accent-gold); }
 .stf-network .stf-network-trail {
-  position: absolute; z-index: 5; left: 16px; top: 68px;
-  max-width: calc(100% - 48px); display: flex; gap: 16px;
+  position: absolute; z-index: 5; left: 22px; bottom: 24px;
+  max-width: calc(100% - 165px); display: flex; gap: 12px;
   padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 4px;
   background: var(--surface-control); font-size: 10px; color: var(--text-muted);
   overflow: auto; align-items: center;
@@ -546,9 +705,9 @@
 .stf-network .stf-network-trail[hidden] { display: none; }
 .stf-network .stf-network-trail button {
   background: transparent; border: 0; box-shadow: none; padding: 0;
-  color: var(--accent-gold); font-size: 10px; white-space: nowrap;
+  color: var(--accent-gold); font-size: 12px; white-space: nowrap;
 }
-.stf-network .atlas-inspector h3 { font-weight: 650; }
+.stf-network .atlas-inspector h3 { font-weight: 650; padding-right: 16px; }
 .stf-network .stf-network-preview {
   position: absolute; z-index: 5; left: 24px; bottom: 24px;
   width: 280px; max-width: calc(100% - 82px); padding: 12px 16px;
@@ -559,8 +718,8 @@
 .stf-network .stf-network-preview[hidden] { display: none; }
 .stf-network .stf-network-preview span { color: var(--accent-gold); font-size: 9px; }
 .stf-network .stf-network-preview strong { font-size: 13px; }
-@media (max-width: 560px) {
-  .stf-network .atlas-inspector { left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none; padding: 18px; }
+@container stf-network (max-width: 560px) {
+  .stf-network .atlas-inspector { left: 12px; right: 12px; bottom: 12px; top: auto; transform: none; max-height: calc(100% - 128px); width: auto; max-width: none; padding: 18px; }
 }
 .stf-note-list {
   margin: 0;
@@ -570,6 +729,9 @@
 .stf-note-list > li {
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--line-soft);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 .stf-sidebar .stf-note-link {
   display: flex;
@@ -625,18 +787,19 @@
   position: absolute;
   z-index: 5;
   top: 18px;
-  left: 16px;
-  max-width: calc(100% - 32px);
-  border: 1px solid var(--line-strong);
-  border-radius: 5px;
-  background: var(--surface-control);
-  padding: 4px 6px;
+  left: 22px;
+  max-width: min(440px, 100cqw - 44px);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--graph-field-base) 93%, transparent);
+  padding: 3px 5px;
   font-size: 11px;
   color: var(--text-muted);
 }
 .stf-play > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.stf-play > div:nth-child(2) {
-  padding: 4px 8px;
+.stf-play > .stf-round {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding: 6px 6px 2px;
   gap: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -644,14 +807,16 @@
 .stf-network[data-playing] .stf-network-trail,
 .stf-network[data-playing] .atlas-edge-visibility { display: none; }
 .stf-network .stf-play button {
-  color: var(--text-muted);
+  white-space: nowrap;
+  color: var(--text-secondary);
+  cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: 4px;
   min-height: 30px;
   padding: 4px 8px;
   box-shadow: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 .stf-network .stf-play button:is(:hover, :focus-visible, [aria-pressed="true"]),
 .stf-network .stf-play .stf-play-star {
@@ -659,7 +824,42 @@
   background: color-mix(in srgb, var(--accent-gold) 8%, transparent);
   border-color: color-mix(in srgb, var(--accent-gold) 40%, transparent);
 }
-.stf-network .stf-play button:disabled { opacity: 0.45; }
+.stf-network .stf-play button:disabled { cursor: default; }
+.stf-network .stf-play button:disabled:not([aria-pressed="true"]) { opacity: 0.5; }
+.stf-play .stf-voices { padding: 4px 6px 0; gap: 8px; }
+.stf-network .stf-voices button[aria-pressed=true],
+.stf-network .atlas-edge-visibility button[aria-pressed=true] {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -1px var(--accent-gold);
+  color: var(--accent-gold);
+}
+.stf-network :is(.atlas-edge-visibility, .atlas-assembly-controls) button:hover {
+  color: var(--accent-gold);
+  cursor: pointer;
+}
+.stf-network:has(.atlas-inspector) .atlas-assembly-controls,
+.stf-network:has(.stf-network-preview:not([hidden])) .stf-network-trail,
+.stf-network[data-playing] .atlas-assembly-controls,
+.stf-round > span:empty { display: none; }
+.stf-round { color: var(--text-secondary); }
+.stf-round > span:first-child { font-size: 12px; }
+.stf-network .stf-play .stf-round button { font-size: 11px; padding: 3px 5px; }
+.stf-network .stf-play button[data-glyph="restore"] { margin-left: auto; }
+.stf-network .atlas-assembly-controls span:empty { display: none; }
+.stf-network button[data-glyph="sound"][aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+}
+.stf-network .stf-network-trail > span { flex: none; }
+.stf-network .stf-network-trail button + button::before {
+  content: "›";
+  margin-right: 10px;
+  color: var(--text-muted);
+}
+.stf-network .stf-network-trail button:not(:last-child) { color: var(--text-secondary); }
+.stf-network .stf-network-trail button:last-child { font-weight: 600; }
 .stf-network .stf-play .stf-play-star {
   display: block;
   max-width: min(190px, 60cqw);
@@ -668,9 +868,14 @@
   white-space: nowrap;
 }
 .stf-network .stf-play .stf-play-star[hidden] { display: none; }
-@container stf-network (max-width: 390px) {
+@container stf-network (max-width: 540px) {
   .stf-network .atlas-edge-visibility { top: 64px; right: auto; left: 16px; }
-  .stf-network .stf-network-trail { top: 110px; }
+  .stf-network .stf-play { left: 10px; top: 12px; max-width: calc(100% - 20px); }
+  .stf-network .stf-play button { padding: 4px 5px; }
+  .stf-network .stf-play > div { gap: 3px; }
+  .stf-network:has(.atlas-inspector) .stf-network-trail { display: none; }
+  .stf-network .atlas-assembly-controls { right: 12px; }
+  .stf-network .stf-network-trail { left: 12px; max-width: calc(100% - 135px); }
 }
 
 .stf-network .stf-play-metric { color: var(--accent-gold); }
@@ -718,3 +923,60 @@
 }
 .stf-play-recent > div:nth-child(2) { opacity: 0.74; }
 .stf-play-recent > div:nth-child(3) { opacity: 0.48; }
+
+
+/* Local line icons use the same ink as their accessible text labels. */
+.stf-view .stf-identity::before, .stf-search::before,
+.stf-toolbar button::before, .stf-network [data-glyph]::before,
+.stf-network .atlas-assembly-controls button::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  background: currentColor;
+  mask: var(--stf-icon) center / contain no-repeat;
+}
+.stf-network [data-glyph]::before,
+.stf-network .atlas-assembly-controls button::before { margin-right: 5px; }
+.stf-view .stf-identity::before {
+  width: 22px;
+  height: 22px;
+  margin-right: -5px;
+  color: var(--accent-gold);
+}
+.stf-identity {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 17 6-12 10 9-8 5-8-2 10-6'/%3E%3Ccircle cx='4' cy='17' r='2'/%3E%3Ccircle cx='10' cy='5' r='2.4'/%3E%3Ccircle cx='20' cy='14' r='2'/%3E%3Ccircle cx='12' cy='19' r='1.6'/%3E%3C/svg%3E");
+}
+.stf-search {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E");
+}
+.stf-refresh {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10A8 8 0 1 0 20 15M20 4v6h-6'/%3E%3C/svg%3E");
+}
+.stf-toggle-panel {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M14 4v16M6 9h5M6 13h3'/%3E%3C/svg%3E");
+}
+.stf-play [data-glyph="hole"] {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M4 12c0-10 16-10 16 0s-16 10-16 0Z'/%3E%3Cellipse cx='12' cy='12' rx='11.5' ry='3' transform='rotate(-30 12 12)'/%3E%3C/svg%3E");
+}
+.stf-play [data-glyph="urchin"] {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 1v5m0 12v5M1 12h5m12 0h5M4 4l4 4m8 8 4 4M4 20l4-4m8-8 4-4'/%3E%3Ccircle cx='12' cy='12' r='6'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3C/svg%3E");
+}
+.stf-play [data-glyph="explore"] {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 6 11 12m0-12-5 6'/%3E%3Ccircle cx='5' cy='5' r='2'/%3E%3Ccircle cx='18' cy='5' r='2'/%3E%3Ccircle cx='18' cy='19' r='2'/%3E%3C/svg%3E");
+}
+.stf-play [data-glyph="sound"] {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m3-9q6 6 0 12'/%3E%3C/svg%3E");
+}
+.stf-play [data-glyph="restore"] {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10A8 8 0 1 1 4 15M4 4v6h6'/%3E%3C/svg%3E");
+}
+.stf-network .atlas-assembly-controls button {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7l7-4 7 4v9l-7 5-7-5ZM5 7l7 5 7-5m-7 5v9'/%3E%3C/svg%3E");
+}
+@container stf-network (max-width: 355px) {
+  .stf-network [data-glyph]::before { display: none; }
+  .stf-network .stf-play button { padding-inline: 3px; }
+}

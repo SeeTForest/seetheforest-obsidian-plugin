@@ -29,6 +29,7 @@ export function createPlayControls(
   bar.setAttribute("aria-label", "星图小游戏");
   const row = create("div");
   const info = create("div");
+  info.className = "stf-round";
   const score = create("span");
   const chord = create("span");
   const button = (label: string, fn: () => void) => {
@@ -79,14 +80,14 @@ export function createPlayControls(
     reset();
     actions.restore();
   });
-  const sound = button("音效关", () => {
+  const sound = button("开启音效", () => {
     if (audio) return mute();
     try {
       const Audio = owner?.AudioContext;
       if (!Audio) throw Error();
       const context = new Audio();
       const session = (audio = new PlaySound(context));
-      sound.textContent = "音效开";
+      sound.textContent = "关闭音效";
       sound.setAttribute("aria-pressed", "true");
       preset.hidden = false;
       void context.resume().catch(() => {
@@ -98,14 +99,31 @@ export function createPlayControls(
       sound.title = "当前窗口无法播放音效";
     }
   });
-  const preset = button(voices[voice]!, () => {
-    voice = (voice + 1) % voices.length;
-    preset.textContent = voices[voice]!;
-    audio?.preview(voice);
+  const preset = create("div");
+  preset.className = "stf-voices";
+  preset.setAttribute("role", "group");
+  preset.setAttribute("aria-label", "音乐风格");
+  const voiceLabel = create("span");
+  voiceLabel.textContent = "音乐风格";
+  const choices = voices.map((name, index) => {
+    const choice = button(name, () => {
+      voice = index;
+      choices.forEach((item, i) => item.setAttribute("aria-pressed", String(i === voice)));
+      audio?.preview(voice);
+    });
+    choice.setAttribute("aria-pressed", String(index === voice));
+    return choice;
   });
-  preset.title = "切换音色";
+  preset.append(voiceLabel, ...choices);
   sound.setAttribute("aria-pressed", "false");
-  const exit = button("退出", () => leave());
+  const exit = button("探索知识", () => leave());
+  exit.title = "退出玩法，恢复星星并浏览笔记";
+  black.title = "从小星星开始吸收，质量越大，能吸引的星星越大";
+  bubbles.title = "划过星星，能量耗尽后停一下再继续";
+  for (const [item, glyph] of [
+    [black, "hole"], [bubbles, "urchin"], [exit, "explore"],
+    [sound, "sound"], [restore, "restore"],
+  ] as const) item.dataset.glyph = glyph;
   function discover(id: string) {
     leave();
     actions.discover(id);
@@ -138,16 +156,16 @@ export function createPlayControls(
     if (open) appendNotes();
   }
   const list = button("本轮笔记", () => showHistory(Boolean(history.hidden)));
-  row.append(black, bubbles, sound, preset, restore, exit);
-  info.append(score, metric, energy, feedback, chord, star, list);
-  bar.append(row, info, history);
+  row.append(black, bubbles, exit, sound);
+  info.append(score, metric, energy, feedback, chord, star, list, restore);
+  bar.append(row, preset, info, history);
   host.append(bar, recent);
   function mute() {
     audio?.close();
     audio = undefined;
     preset.hidden = true;
     sound.setAttribute("aria-pressed", "false");
-    sound.textContent = "音效关";
+    sound.textContent = "开启音效";
   }
   function clearTitles() {
     if (timer !== undefined) owner?.clearTimeout(timer);
@@ -184,7 +202,9 @@ export function createPlayControls(
     mode = next;
     canChord = mode === "urchin" && actions.domains() >= 3;
     reset();
-    exit.hidden = restore.hidden = sound.hidden = info.hidden = !mode;
+    exit.setAttribute("aria-pressed", String(!mode));
+    exit.disabled = !mode;
+    restore.hidden = sound.hidden = info.hidden = !mode;
     black.setAttribute("aria-pressed", String(mode === "black-hole"));
     bubbles.setAttribute("aria-pressed", String(mode === "urchin"));
     if (mode) host.dataset.playing = mode;

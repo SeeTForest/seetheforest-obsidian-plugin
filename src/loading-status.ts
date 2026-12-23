@@ -1,14 +1,24 @@
-type Phase = "layout" | "display";
+type Phase = "checking" | "layout" | "display";
 
 export function loadingMessage(phase: Phase, seconds: number) {
+  const titles = {
+    checking: "正在核对本机布局缓存",
+    layout: "正在计算完整星图布局",
+    display: "正在初始化星图显示",
+  };
+  const hints = {
+    checking: "正在比对全部节点、关系和引擎版本。完全一致时会直接复用上次的布局。",
+    layout: seconds >= 15
+      ? "仍在等待布局结果。大图需要多轮计算才能排布全部节点，重新读取会从头开始。"
+      : "正在本机根据全部连接排布节点、计算间距。数千个节点可能需要十几秒或更久。",
+    display: "布局已就绪，正在启动物理引擎并绘制首帧。",
+  };
   return {
-    title: phase === "layout" ? "正在计算完整星图布局" : "正在初始化星图显示",
+    title: titles[phase],
     elapsed: `已等待 ${Math.max(0, Math.floor(seconds))} 秒`,
     hint: seconds >= 60
-      ? "等待时间较长，尚未收到就绪信号。可以继续等待；如持续无响应，可点击顶部“重新读取”。"
-      : seconds >= 15
-        ? "大图初始化可能需要较长时间。这不是失败提示，请耐心等待，避免反复重新读取。"
-        : "正在本机处理当前范围的全部节点与关系；不会上传笔记或自动删减节点。",
+      ? "尚未收到就绪信号。可以继续等待，或点击顶部“重新读取”从头计算。"
+      : hints[phase],
   };
 }
 
@@ -47,7 +57,9 @@ export class LoadingStatus {
   }
   setPhase(phase: Phase): void {
     this.phase = phase;
-    const { title } = loadingMessage(phase, 0);
+    const { title, hint } = loadingMessage(phase, (Date.now() - this.started) / 1000);
+    this.lastHint = hint;
+    this.hint.setText(hint);
     this.title.setText(title);
     this.status.setText(`${title}…`);
   }

@@ -8,6 +8,7 @@ import type {
   NetworkAtlasProps,
   NetworkPlayMode,
 } from "@seetheforest/atlas";
+import type { LayoutCache } from "./layout-cache";
 import { paletteAssignments } from "./network-palette";
 import { createNetworkControls } from "./network-controls";
 import {
@@ -26,9 +27,16 @@ export class AtlasRuntime {
   private api = atlas;
   private layouts = new Map<string, NetworkLayoutPoint[]>();
   private layoutEpoch = 0;
+  private pending = new Map<string, {
+    controller: AbortController;
+    result: Promise<NetworkLayoutPoint[]>;
+    users: number;
+  }>();
   clearLayouts(): void {
     this.layoutEpoch++;
     this.layouts.clear();
+    // Existing panels may finish, but no later request can reuse a cleared job.
+    this.pending.clear();
   }
   async load(): Promise<void> {
     if (this.disposed) throw new Error("Atlas 已卸载。");
@@ -44,29 +52,85 @@ export class AtlasRuntime {
       wasmUrl: this.resources.wasmUrl,
     };
   }
-  prepare(
+  async prepare(
     graph: NetworkData,
     signal: AbortSignal,
+    cache?: LayoutCache,
+    phase?: (state: "layout" | "checking") => void,
   ): Promise<{ seed: NetworkLayoutPoint[] }> {
+    const check = () => {
+      if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+      if (this.disposed || !this.resources) throw new Error("Atlas 运行资源尚未就绪。");
+    };
+    check();
+    const key = JSON.stringify(graph);
+    const cached = this.layouts.get(key);
+    if (cached) {
+      this.layouts.delete(key);
+      this.layouts.set(key, cached);
+      return { seed: structuredClone(cached) };
+    }
+    const epoch = this.layoutEpoch;
+    const remember = (seed: NetworkLayoutPoint[]) => {
+      if (epoch !== this.layoutEpoch || key.length > 4_000_000 || seed.length > 10_000) return;
+      this.layouts.set(key, structuredClone(seed));
+      while (this.layouts.size > 2) this.layouts.delete(this.layouts.keys().next().value!);
+    };
+    let save: ((seed: NetworkLayoutPoint[]) => Promise<void>) | undefined;
+    if (cache && graph.nodes.length >= 500 && graph.nodes.length <= 10_000 &&
+        key.length <= 4_000_000) {
+      phase?.("checking");
+      const hit = await cache.lookup(graph, key);
+      check();
+      if (hit?.seed && epoch === this.layoutEpoch) {
+        remember(hit.seed);
+        return { seed: hit.seed };
+      }
+      save = hit?.save;
+    }
+    phase?.("layout");
+    // Simultaneously restored panels share only the immutable initial solve.
+    // Each panel owns its cancellation, mutable seed and subsequent physics.
+    let task = this.pending.get(key);
+    if (!task) {
+      const controller = new AbortController();
+      task = { controller, result: this.solve(graph, controller.signal), users: 0 };
+      this.pending.set(key, task);
+    }
+    const shared = task;
+    shared.users++;
     return new Promise((resolve, reject) => {
-      if (signal.aborted) {
+      const release = () => {
+        signal.removeEventListener("abort", abort);
+        if (--shared.users === 0) {
+          if (this.pending.get(key) === shared) this.pending.delete(key);
+          shared.controller.abort();
+        }
+      };
+      const abort = () => {
+        release();
         reject(new DOMException("Cancelled", "AbortError"));
-        return;
-      }
-      if (this.disposed || !this.resources) {
-        reject(new Error("Atlas 运行资源尚未就绪。"));
-        return;
-      }
-      // Match every solver input, including order. Keep no mutable renderer state.
-      const key = JSON.stringify(graph);
-      const cached = this.layouts.get(key);
-      if (cached) {
-        this.layouts.delete(key);
-        this.layouts.set(key, cached);
-        resolve({ seed: structuredClone(cached) });
-        return;
-      }
-      const epoch = this.layoutEpoch;
+      };
+      signal.addEventListener("abort", abort, { once: true });
+      shared.result.then(seed => {
+        if (signal.aborted) return;
+        release();
+        if (!this.disposed && epoch === this.layoutEpoch) {
+          remember(seed);
+          void save?.(seed);
+        }
+        // The final reader can own the original after all other copies are made.
+        resolve({ seed: shared.users ? structuredClone(seed) : seed });
+      }, (error: unknown) => {
+        if (signal.aborted) return;
+        release();
+        reject(error instanceof Error ? error : new Error("布局准备失败。"));
+      });
+    });
+  }
+
+  private solve(graph: NetworkData, signal: AbortSignal): Promise<NetworkLayoutPoint[]> {
+    return new Promise((resolve, reject) => {
       const worker = new Worker(this.layoutUrl, {
         name: "seetheforest-layout",
       });
@@ -89,16 +153,7 @@ export class AtlasRuntime {
       ) => {
         cleanup();
         if (event.data.error) reject(new Error(event.data.error));
-        else {
-          const { seed } = event.data;
-          if (epoch === this.layoutEpoch && !this.disposed && !signal.aborted &&
-              key.length <= 4_000_000 && seed.length <= 10_000) {
-            this.layouts.set(key, structuredClone(seed));
-            while (this.layouts.size > 2)
-              this.layouts.delete(this.layouts.keys().next().value!);
-          }
-          resolve(event.data);
-        }
+        else resolve(event.data.seed);
       };
       worker.onerror = () => {
         cleanup();
@@ -159,10 +214,11 @@ export class AtlasRuntime {
     );
     const [selected, setSelected] = createSignal<string>();
     const [edgeMode, setEdgeMode] = createSignal<"none" | "skeleton" | "all">(
-      "all",
+      "none",
     );
     const [mode, setMode] = createSignal<NetworkPlayMode>();
     const controls = createNetworkControls(element, {
+      initialEdges: edgeMode(),
       mode: setMode,
       node: (id) => isNote(id) ? source().nodes.get(id) : undefined,
       domains: () => new Set(source().graph.nodes
@@ -248,6 +304,7 @@ export class AtlasRuntime {
 
   dispose(): void {
     this.disposed = true;
+    for (const task of this.pending.values()) task.controller.abort();
     this.clearLayouts();
     this.assets = undefined;
     this.resources?.dispose();

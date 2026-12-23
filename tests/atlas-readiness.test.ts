@@ -89,7 +89,9 @@ test("loading paint yields two frames and cancels without mounting late", async 
 test("long-wait wording is truthful, contains no invented percentage or failure", () => {
   assert.match(loadingMessage("layout", 0).title, /计算/);
   assert.match(loadingMessage("display", 0).title, /初始化/);
-  assert.match(loadingMessage("layout", 16).hint, /不是失败/);
+  assert.match(loadingMessage("checking", 0).hint, /完全一致/);
+  assert.match(loadingMessage("layout", 16).hint, /多轮计算/);
+  assert.match(loadingMessage("display", 16).hint, /物理引擎/);
   assert.match(loadingMessage("display", 120).hint, /尚未收到就绪信号/);
   assert.equal(loadingMessage("display", 120.9).elapsed, "已等待 120 秒");
   assert.doesNotMatch(JSON.stringify(loadingMessage("display", 1000)), /%|预计|完成率/);

@@ -1,11 +1,13 @@
 import type { FilterOptions } from "./graph";
 export interface Settings extends FilterOptions {
+  cacheLayout: boolean;
   query: string;
   follow: boolean;
   exclusions: string[];
   groups: Array<{ query: string; color: string }>;
 }
 export const DEFAULTS: Settings = {
+  cacheLayout: true,
   query: "",
   tags: false,
   attachments: false,
@@ -28,6 +30,7 @@ export function normalizeSettings(input: unknown): Settings {
     groups: [] as Settings["groups"],
   };
   for (const key of [
+    "cacheLayout",
     "tags",
     "attachments",
     "existingOnly",

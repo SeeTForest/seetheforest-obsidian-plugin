@@ -47,8 +47,9 @@ const assets = {
     .toString("base64"),
   layout: Buffer.from(layout.outputFiles[0].contents).toString("base64"),
 };
+const demo = process.argv[2] === "--capture-stills";
 const contents = `import {AtlasRuntime} from './src/atlas-adapter';
-import {networkFixture} from './tests/fixtures/network';
+import {networkFixture} from './tests/fixtures/${demo ? "demo-network" : "network"}';
 // Obsidian provides owner-window element factories in desktop and popout views.
 window.createEl=tag=>document.createElement(tag);
 window.graph=networkFixture(); window.runtime=new AtlasRuntime(); await window.runtime.load();
@@ -98,6 +99,16 @@ const report = {
   views: [],
 };
 try {
+  if (demo) {
+    const { capture } = await import("./record-play.mjs");
+    await capture(browser, `http://127.0.0.1:${server.address().port}/`, output);
+  } else await verifyInteractions();
+} finally {
+  await browser.close();
+  server.close();
+}
+
+async function verifyInteractions() {
   const expected = JSON.parse(
     await readFile(path.join(root, "tests/fixtures/network-v1-layout.json")),
   );
@@ -128,6 +139,7 @@ try {
     await page.screenshot({
       path: path.join(output, `${viewport.width}-default.png`),
     });
+    assert.equal(await page.locator('[data-edge-visibility-mode="none"]').getAttribute("aria-pressed"), "true");
     // Map the public label's world coordinates through the observed viewport.
     const point = await page
       .locator('[data-physics-node="note:14"]')
@@ -166,6 +178,8 @@ try {
       ctrlKey: true,
     });
     await page.locator(".atlas-inspector__close").click();
+    await page.locator('[data-edge-visibility-mode="skeleton"]').click();
+    assert.equal(await page.locator('[data-edge-visibility-mode="skeleton"]').getAttribute("aria-pressed"), "true");
     await page.locator('[data-edge-visibility-mode="none"]').click();
     assert.equal(
       await page
@@ -258,10 +272,14 @@ try {
         return start.apply(this, args);
       };
     });
-    await click("音效关");
+    await click("开启音效");
     await click("星海潮汐");
     await click("绒音钢琴");
     await click("暖木水滴");
+    assert.equal(await dock.locator(".stf-voices [aria-pressed=true]").textContent(), "暖木水滴");
+    await click("关闭音效");
+    assert.ok(await dock.locator(".stf-voices").isHidden());
+    await click("开启音效");
     await sweep();
     const metric = dock.locator(".stf-play-metric");
     await page.waitForFunction(() => document.querySelector(".stf-play-metric")?.title.includes("%"));
@@ -325,6 +343,9 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
     await click("刺刺球");
+    await click("探索知识");
+    assert.equal(await page.locator("[data-play-mode]").count(), 0);
+    await click("刺刺球");
     await page.evaluate(() => window.mounted.update(window.graph, window.prepared.seed, {}));
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
     await page.evaluate(() => {
@@ -354,7 +375,4 @@ try {
     JSON.stringify(report, null, 2) + "\n",
   );
   console.log(JSON.stringify(report, null, 2));
-} finally {
-  await browser.close();
-  server.close();
 }

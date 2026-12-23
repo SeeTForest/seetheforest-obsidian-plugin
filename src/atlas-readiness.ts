@@ -11,11 +11,13 @@ export function watchAtlasReady(
   let timer: number | undefined;
   let frame: number | undefined;
   let stopped = false;
+  let observer: MutationObserver | undefined;
   const isReady = () => Boolean(element.querySelector(
     '[data-physics-ready="true"] canvas',
   ));
   const stop = () => {
     stopped = true;
+    observer?.disconnect();
     ownerWindow.clearTimeout(timer);
     if (frame !== undefined) ownerWindow.cancelAnimationFrame(frame);
     signal.removeEventListener("abort", stop);
@@ -23,14 +25,15 @@ export function watchAtlasReady(
   const check = () => {
     if (stopped) return;
     if (!isReady()) {
-      timer = ownerWindow.setTimeout(check, 500);
+      if (!observer) timer = ownerWindow.setTimeout(check, 500);
       return;
     }
+    observer?.disconnect();
     // Let the initialized renderer paint before removing the host message.
     frame = ownerWindow.requestAnimationFrame(() => {
       frame = ownerWindow.requestAnimationFrame(() => {
         if (stopped) return;
-        if (!isReady()) { check(); return; }
+        if (!isReady()) { observe(); return; }
         stop();
         ready();
       });
@@ -38,7 +41,18 @@ export function watchAtlasReady(
   };
   if (signal.aborted) { stop(); return stop; }
   signal.addEventListener("abort", stop, { once: true });
-  timer = ownerWindow.setTimeout(check, 0);
+  const observe = () => {
+    if (!ownerWindow.MutationObserver) {
+      timer = ownerWindow.setTimeout(check, 0);
+      return;
+    }
+    observer ??= new ownerWindow.MutationObserver(check);
+    observer.observe(element, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["data-physics-ready"],
+    });
+    check();
+  };
+  observe();
   return stop;
 }
 

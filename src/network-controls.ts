@@ -6,6 +6,7 @@ import type { NetworkController, NetworkNode, NetworkPlayMode } from "@seethefor
 export function createNetworkControls(
   element: HTMLElement,
   callbacks: {
+    initialEdges: "none" | "skeleton" | "all";
     mode(value?: NetworkPlayMode): void;
     node(id: string): NetworkNode | undefined;
     domains(): number;
@@ -38,8 +39,10 @@ export function createNetworkControls(
     const button = create("button");
     button.type = "button";
     button.textContent = label;
+    button.title = mode === "none" ? "仅在悬停或选择节点时显示关联"
+      : mode === "skeleton" ? "只显示骨架连线" : "显示全部连线";
     button.dataset.edgeVisibilityMode = mode;
-    button.setAttribute("aria-pressed", String(mode === "all"));
+    button.setAttribute("aria-pressed", String(mode === callbacks.initialEdges));
     button.addEventListener("click", () => {
       callbacks.edges(mode);
       for (const child of edges.querySelectorAll("button"))
@@ -180,17 +183,17 @@ export function createNetworkControls(
       title.textContent = node.label;
       inspector.append(close, group, title);
       if (linked) {
-        const relation = create("p");
+        const relation = create("details");
         relation.className = "atlas-inspector__relation";
-        const label = create("span");
+        const label = create("summary");
         label.textContent = "为什么相连";
         relation.append(
           label,
           node.id.startsWith("tag:")
-            ? "标签归属 建立了直接链接"
+            ? "笔记使用了这个标签。"
             : node.id.startsWith("missing:")
-              ? "未解析链接 建立了直接链接"
-              : "Obsidian 已解析链接 建立了直接链接",
+              ? "这条链接指向尚未创建的笔记。"
+              : "高亮连线表示当前节点的直接关联。",
         );
         inspector.append(relation);
       }

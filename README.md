@@ -5,15 +5,23 @@ Obsidian. See the Forest Atlas uses your Vault's real links to help you discover
 connections, inspect a note, and return to its original content without losing
 your place in the graph.
 
-Try the [author’s graph](https://www.pystone.net) to see how the same Atlas
+Try the [author’s graph](https://perrinyong.com) to see how the same Atlas
 engine connects published writing. Your own graph runs locally in Obsidian.
 
-**Perrin Yong** · [Blog](https://www.pystone.net) · [GitHub](https://github.com/PerrinYong) · [perrinyong@163.com](mailto:perrinyong@163.com)
+**Perrin Yong** · [Blog](https://perrinyong.com) · [GitHub](https://github.com/PerrinYong) · [perrinyong@163.com](mailto:perrinyong@163.com)
 
 [中文使用与工程说明](https://github.com/SeeTForest/seetheforest-obsidian-plugin/blob/main/README.zh-CN.md)
 
+![Black Hole draws in stars on the left, while the spiky ball pops them on the right](./docs/images/atlas-play-en.gif)
+
+*Two separate games recorded in the [web demo](https://perrinyong.com).
+In Obsidian, choose a game in the upper left and play with your own notes.*
+
 ## Features
 
+- The graph opens in exploration mode with a clear field of stars. Hover or
+  select a star to reveal its links. Use the top-right controls for backbone
+  or all links. Open 筛选与笔记 for filters, titles and a list of notes.
 - Open the global Atlas from the left ribbon's network icon, or use the command
   palette. Keyboard shortcuts are optional.
 - Explore a local graph around a note, with depth and link-direction controls.
@@ -29,13 +37,13 @@ engine connects published writing. Your own graph runs locally in Obsidian.
 - Switch to **Urchin** (刺刺球) and sweep across stars. Each hit uses energy.
   Your capacity grows with successful hits. When the spikes retract, pause
   for a half charge. Pop stars from three different groups to complete a chord.
-- Turn on sound with 音效关, then click the voice name to switch timbres.
+- Select 开启音效 to hear the stars. Choose one of the three sound styles.
   Select your first star or a note from 本轮笔记 to preview it before reading.
   Restore stars with 恢复星星, or press Esc to return to exploration.
   Each round belongs to one panel. Your files and links stay intact.
-- Reopen an unchanged graph faster with two in-memory layouts. Search reads
-  bodies only when needed. Use the clear-cache command (清除星图内存缓存)
-  to release reusable data or 重新读取 to rebuild from Obsidian.
+- Reopen a large, unchanged global graph after restarting. The first layout
+  can take tens of seconds. The loading panel explains the current step.
+  Use 清除星图缓存 to clear caches or 重新读取 to rebuild from Obsidian.
 - Keep your data local: no telemetry, note uploads, account, subscription,
   runtime downloads, or remote rendering service.
 
@@ -45,7 +53,7 @@ This release targets **desktop Obsidian 1.11.7 or later**. Mobile is not yet
 supported. Some controls currently use Chinese labels. The plugin complements
 the native Graph view; it does not implement every advanced native Graph option.
 
-Plugin **0.3.0** bundles signed **Atlas 1.4.0 / Network API v2**.
+Plugin **2.0.0** bundles signed **Atlas 1.4.0 / Network API v2**.
 Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
 Check the version shown there when updating.
 
@@ -63,7 +71,11 @@ proprietary, closed-source dependency**, not covered by the integration's MIT
 license. The combined `main.js` is not wholly MIT. Read the
 [license scope](LICENSE-SCOPE.txt) and [Atlas permission](ATLAS-RUNTIME-PERMISSION.txt).
 Atlas, Worker, Wasm, styles and license notices are bundled for offline operation.
-The plugin stores settings and stable note identifiers; it does not upload notes.
+The plugin stores settings and stable note identifiers. It never uploads notes.
+By default, one large global layout can be reused across restarts. The local
+vault-specific cache holds numeric layout data, flags and checksums (up to
+512 KiB of ASCII payload), without titles, paths, note IDs or bodies. Turn off
+重启后复用全局星图布局 in settings to clear it and keep layouts in memory only.
 
 ## Building and reviewing
 

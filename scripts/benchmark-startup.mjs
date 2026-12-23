@@ -12,7 +12,7 @@ const base = process.argv[2] || "dist";
 const dir = path.join(base, "seetheforest-atlas");
 const integrity = JSON.parse(
   await readFile(
-    path.join(base === "dist" ? "outputs" : base, "package-integrity.json"),
+    path.join(path.basename(base) === "dist" ? path.join(base, "../outputs") : base, "package-integrity.json"),
   ),
 );
 await verifyRuntimeDirectory(dir, integrity);
@@ -52,6 +52,8 @@ try {
       proto.createEl = function (tag, opts = {}) {
         const el = document.createElement(tag);
         el.className = opts.cls || "";
+        if (opts.type) el.type = opts.type;
+        if (opts.placeholder) el.placeholder = opts.placeholder;
         if (opts.text) el.textContent = opts.text;
         for (const [key, value] of Object.entries(opts.attr || {}))
           el.setAttribute(key, value);
@@ -94,6 +96,9 @@ try {
         handlers[name] = fn;
       };
       const app = {
+        loadLocalStorage: key => JSON.parse(localStorage.getItem(key) ?? "null"),
+        saveLocalStorage: (key, value) => value === null
+          ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)),
         workspace: {
           on,
           onLayoutReady: (fn) => (window.layout = fn),
@@ -155,15 +160,24 @@ try {
         }
       }
       class Setting {
-        setName() {
+        constructor(parent) {
+          this.row = parent.createDiv({cls:"setting-item"});
+          this.info = this.row.createDiv({cls:"setting-item-info"});
+        }
+        setName(text) {
+          this.info.createDiv({cls:"setting-item-name", text});
           return this;
         }
-        setDesc() {
+        setDesc(text) {
+          this.info.createDiv({cls:"setting-item-description", text});
           return this;
         }
         addSlider() {}
         addDropdown() {}
-        addToggle() {}
+        addToggle(fn) {
+          const el = this.row.createEl("input", {type:"checkbox"});
+          fn({ setValue(value) { el.checked = value; return this; }, onChange() {} });
+        }
       }
       window.module = { exports: {} };
       window.exports = window.module.exports;
@@ -178,7 +192,7 @@ try {
       Object.assign(window, { app, leaves, files, handlers, data });
     }, size);
     await page.addScriptTag({ path: path.join(dir, "main.js") });
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async (keepView) => {
       const wait = async (fn) => {
         const start = performance.now();
         while (!fn()) {
@@ -191,7 +205,7 @@ try {
         }
       };
       const start = performance.now();
-      const plugin = new window.module.exports.default(window.app);
+      let plugin = new window.module.exports.default(window.app);
       await plugin.onload();
       window.layout();
       const loadMs = performance.now() - start;
@@ -206,8 +220,25 @@ try {
         );
         return view;
       }
+      const timing = {};
+      let calls = 0;
+      const runtime = plugin.runtime;
+      const original = runtime.prepare.bind(runtime);
+      runtime.prepare = async (...args) => {
+        calls++;
+        const t = performance.now();
+        const result = await original(...args);
+        if (calls === 1) window.exactSeed = result.seed;
+        if (!timing.layoutMs) {
+          timing.indexMs = t - start;
+          timing.layoutMs = performance.now() - t;
+        }
+        return result;
+      };
       const first = await open();
       const coldMs = performance.now() - start;
+      timing.displayMs = coldMs - timing.indexMs - timing.layoutMs;
+      timing.coldLayoutCalls = calls;
       const warm = performance.now();
       const second = await open();
       const warmMs = performance.now() - warm;
@@ -265,7 +296,39 @@ try {
         throw Error("The last view retained the note index");
       plugin.onunload();
       if (cachedLayouts?.size) throw Error("Layout cache survived unload");
+      first.contentEl.remove();
+      const cacheBytes = new TextEncoder().encode(localStorage.getItem("seetheforest-atlas:global-layout") ?? "").length;
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(window.exactSeed)));
+      const seedHash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+      if (cacheBytes) {
+        const restart = performance.now();
+        plugin = new window.module.exports.default(window.app);
+        await plugin.onload();
+        window.layout();
+        let identical = false;
+        const prepare = plugin.runtime.prepare.bind(plugin.runtime);
+        plugin.runtime.prepare = async (...args) => {
+          const result = await prepare(...args);
+          identical = JSON.stringify(result.seed) === JSON.stringify(window.exactSeed);
+          return result;
+        };
+        const restored = await open();
+        timing.restartMs = performance.now() - restart;
+        if (!identical) throw Error("Restored seed differs from the full solve");
+        await wait(() => restored.contentEl.querySelector(".stf-loading")?.hidden);
+        timing.restartPaintMs = performance.now() - restart;
+        window.leaves.pop();
+        if (keepView) {
+          window.finalView = restored;
+          window.finalPlugin = plugin;
+        } else {
+          await restored.onClose();
+          plugin.onunload();
+        }
+      }
       return {
+        seedHash, cacheBytes,
+        ...timing,
         loadMs,
         coldMs,
         warmMs,
@@ -280,8 +343,48 @@ try {
         layoutPayloadBytes,
         cachedBodyChars,
       };
-    });
+    }, iteration === 0 && process.env.ATLAS_VIEW_CHECK === "1");
+    // Use the last restored view only after timing. No custom CSS for the graph.
+    if (iteration === 0 && process.env.ATLAS_VIEW_CHECK === "1") {
+      assert.ok(result.cacheBytes, "Workspace checks require a cacheable global graph (try ATLAS_BENCH_SIZE=550)");
+      await mkdir("artifacts/validation/workspace", {recursive:true});
+      await page.addStyleTag({content: "*{box-sizing:border-box}button,input{font:inherit}"});
+      const toggle = page.locator(".stf-toggle-panel");
+      const sidebar = page.locator(".stf-sidebar");
+      const rows = sidebar.locator(".stf-note-link");
+      assert.equal(await rows.count(), 0);
+      for (const width of [1280, 800, 390]) {
+        await page.setViewportSize({width, height:800});
+        for (const open of [false, true]) {
+          if (open) await toggle.click();
+          assert.equal(await sidebar.isVisible(), open);
+          if (open) assert.equal(await rows.count(), size);
+          await page.waitForTimeout(400);
+          assert.ok(await page.locator(".stf-view").evaluate(el => el.scrollWidth <= el.clientWidth));
+          assert.ok(await page.locator(".stf-network").isVisible());
+          await page.screenshot({path:"artifacts/validation/workspace/"+width+"-"+open+".png"});
+          if (open) {
+            await sidebar.locator("summary").first().focus();
+            await page.keyboard.press("Escape");
+            assert.ok(await sidebar.isHidden());
+            assert.ok(await toggle.evaluate(el => el.ownerDocument.activeElement === el));
+          }
+        }
+      }
+      await page.setViewportSize({width:1280, height:800});
+      await page.evaluate(() => document.body.classList.add("theme-light"));
+      await page.waitForTimeout(600);
+      await page.screenshot({path:"artifacts/validation/workspace/light.png"});
+      await page.evaluate(async () => {
+        await window.finalView.onClose();
+        window.finalPlugin.onunload();
+      });
+    }
     assert.deepEqual(errors, []);
+    if (process.env.ATLAS_EXPECT_CACHE === "1") {
+      assert.ok(result.cacheBytes > 0 && result.cacheBytes <= 524290);
+      assert.ok(result.restartMs > 0);
+    }
     assert.equal(result.nodeCount, size);
     assert.equal(result.edges, size - 1);
     if (result.layoutPayloadBytes > 0) {
@@ -294,7 +397,7 @@ try {
     await page.close();
   }
   const medians = Object.fromEntries(
-    Object.keys(samples[0]).map((k) => [
+    Object.keys(samples[0]).filter(k => k !== "seedHash").map((k) => [
       k,
       Number(
         samples
@@ -304,6 +407,7 @@ try {
       ),
     ]),
   );
+  assert.equal(new Set(samples.map(x=>x.seedHash)).size, 1, "Repeated full solves must agree");
   const report = {
     version: integrity.version,
     atlas: integrity.atlas,
@@ -313,11 +417,11 @@ try {
     samples,
     medians,
     scope:
-      "Synthetic host, stable IDs, load to physics-ready, second panel, one text edit incl. debounce. No real Vault I/O.",
+      "Synthetic host, stable IDs, cold load to physics-ready, second panel, one text edit incl. debounce, plugin reload on same page if cache present. No real Vault I/O.",
   };
   await mkdir("artifacts/validation", { recursive: true });
   await writeFile(
-    "artifacts/validation/startup-" +
+    "artifacts/validation/startup-" + integrity.version + "-" +
       integrity.atlas.version +
       "-" +
       size +

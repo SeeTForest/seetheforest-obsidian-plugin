@@ -226,7 +226,7 @@ Actions SHA 另经各自官方仓库 `git ls-remote` 核对 Tag。
 [Obsidian 开发者政策](https://docs.obsidian.md/community-directory/developer-policies)
 仍需在正式提交前再核验；本 CI 不代表官方接受闭源依赖。
 
-## 0.3.0 发行检查与启动基准
+## 2.0.0 发行检查与启动基准
 
 签名 Atlas 1.4.0 的归档 SHA-256 为 `113b79a16a2352417832a427d347603f4a3f07858140f731b2b2d8e96942d172`。
 仓库包含构建所需的受保护输入，直接运行 `npm run verify:review-inputs`、`npm ci --ignore-scripts`、
@@ -238,7 +238,18 @@ Actions SHA 另经各自官方仓库 `git ls-remote` 核对 Tag。
 以模拟宿主提供索引和文件事件。三次新页面取中位数，输出到 `artifacts/validation/startup-*.json`。
 冷启动从构造插件到首个画布物理就绪，热启动为第二个相同面板，均不含安装和脚本解析。
 正文搜索与单篇修改计至索引发布，含事件合并等待。settingsBytes 是紧凑 JSON 的 UTF-8 长度，
-layoutPayloadBytes 为布局缓存序列化大小，均非进程堆内存或文件系统分配量。
+layoutPayloadBytes 为内存布局缓存序列化大小，cacheBytes 为本机缓存槽的 UTF-8 序列化长度。
+这些值不代表进程堆内存或文件系统分配量。indexMs 包含插件构造至初始布局请求。
+layoutMs 包含缓存查询和初始布局准备，displayMs 从取得种子至画布物理就绪。
+有本机缓存时，在同页面卸载并重新构造插件，检查恢复的全部布局字段与完整求解结果一致。
+restartMs 截止画布物理就绪，restartPaintMs 截止加载卡片消失。可设置 ATLAS_EXPECT_CACHE=1 强制断言缓存有效。
+
+设置 `ATLAS_VIEW_CHECK=1`、`ATLAS_BENCH_SIZE=550` 再运行相同命令，检查 1280、800、390 像素宽度、
+工具栏、侧栏展开/收起、键盘返回、完整列表与浅色样式。截图保存在 `artifacts/validation/workspace/`。
+此模式要求命中布局缓存。请将正式基准与界面检查分开运行。
+用 samples[].seedHash 对比相同输入下两个插件版本的完整初始布局。真实 Obsidian 启动和磁盘读取耗时另测。
+单独运行 `npm run verify:network-browser -- --capture-stills` 可在本地生成合成图玩法截图。
+截图任务不替代默认浏览器验收。README 分屏动图来自网页版的独立实录。
 传入 `npm run benchmark:startup -- <baseline-dir>` 可测试先前本机构建，目录应包含
 `package-integrity.json` 和 `seetheforest-atlas/` 三文件。仅对本地可信构建执行。
 
