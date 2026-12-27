@@ -308,6 +308,39 @@ async function fixture(options: { modernSettings?: boolean; loadData?: () => Pro
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 260));
 
+test("legacy data defaults to English and language changes apply together on reload", async () => {
+  const initial = await fixture({ modernSettings: true });
+  let saved;
+  try {
+    const { plugin } = initial;
+    const panel = await initial.view();
+    assert.equal(panel.contentEl.attributes.lang, "en");
+    assert.equal(panel.getDisplayText(), "Atlas · Global graph");
+    assert.equal(plugin.commands[0].name, "Open global graph");
+    plugin.settingTab.update();
+    const picker = plugin.settingTab.containerEl.settings.get("Plugin language");
+    assert.equal(picker.value, "en");
+    await picker.change("zh");
+    saved = plugin.saved.at(-1);
+    assert.equal(saved.settings.language, "zh");
+    assert.equal(saved.identities["A.md"], plugin.ids.paths["A.md"]);
+    assert.equal(panel.getDisplayText(), "Atlas · Global graph");
+  } finally { initial.plugin.onunload(); }
+  const restored = await fixture({ loadData: async () => saved });
+  try {
+    const { plugin } = restored;
+    const panel = await restored.view({ local: true });
+    assert.equal(panel.contentEl.attributes.lang, "zh-CN");
+    assert.equal(panel.getDisplayText(), "见林 · 局部星图");
+    assert.equal(plugin.commands[0].name, "打开全局星图");
+    assert.equal(plugin.ribbons[0].title, "打开 Atlas 全局星图");
+    plugin.settingTab.display();
+    await plugin.settingTab.containerEl.settings.get("插件语言").change("en");
+    assert.equal(plugin.saved.at(-1).settings.language, "en");
+    assert.deepEqual(plugin.saved.at(-1).identities, saved.identities);
+  } finally { restored.plugin.onunload(); }
+});
+
 test("idle events maintain durable identities without compiling notes or writing on body changes", async () => {
   const events = new Map<string, (...args: any[]) => void>();
   const f = await fixture({beforeLoad(plugin) {
@@ -363,8 +396,8 @@ for (const modernSettings of [false, true]) {
       const tab = f.plugin.settingTab;
       const before = f.plugin.saved.length;
       const definitions = tab.getSettingDefinitions();
-      assert.ok(definitions.some((d: any) => d.name === "排除条件"));
-      assert.ok(definitions.some((d: any) => d.name === "添加颜色分组"));
+      assert.ok(definitions.some((d: any) => d.name === "Exclusions"));
+      assert.ok(definitions.some((d: any) => d.name === "Add color group"));
       assert.equal(f.plugin.saved.length, before, "Indexing settings must be side-effect free");
       if (modernSettings) tab.update();
       else tab.display();
@@ -374,19 +407,19 @@ for (const modernSettings of [false, true]) {
         assert.equal(value, null);
         cleared++;
       };
-      await tab.containerEl.settings.get("重启后复用全局星图布局").change(false);
+      await tab.containerEl.settings.get("Reuse global layout after restart").change(false);
       assert.equal(cleared, 1);
       assert.equal(f.plugin.saved.at(-1).settings.cacheLayout, false);
-      await tab.containerEl.settings.get("排除条件").change("path:archive\n\n tag:hidden ");
+      await tab.containerEl.settings.get("Exclusions").change("path:archive\n\n tag:hidden ");
       assert.deepEqual(f.plugin.settings.exclusions, ["path:archive", "tag:hidden"]);
       assert.deepEqual(f.plugin.saved.at(-1).settings.exclusions, ["path:archive", "tag:hidden"]);
       assert.ok(f.plugin.saved.at(-1).identities, "Settings writes must not erase stable identities");
-      await tab.containerEl.settings.get("添加颜色分组").change();
+      await tab.containerEl.settings.get("Add color group").change();
       assert.equal(f.plugin.settings.groups.length, 1);
-      assert.ok(tab.getSettingDefinitions().some((d: any) => d.name === "分组 1"));
-      await tab.containerEl.settings.get("分组 1").change(); // remove the group
+      assert.ok(tab.getSettingDefinitions().some((d: any) => d.name === "Group 1"));
+      await tab.containerEl.settings.get("Group 1").change(); // remove the group
       assert.equal(f.plugin.settings.groups.length, 0);
-      await tab.containerEl.settings.get("恢复插件默认设置").change();
+      await tab.containerEl.settings.get("Reset plugin settings").change();
       assert.deepEqual(f.plugin.settings.exclusions, []);
     } finally { f.plugin.onunload(); }
   });
@@ -425,22 +458,22 @@ test("large graph loading survives mount until readiness without losing nodes or
     const find = (cls: string) => view.contentEl.find((el: ElementDouble) => el.cls === cls)!;
     assert.equal(received.nodes.length, count);
     assert.equal(find("stf-loading").hidden, false);
-    assert.match(find("stf-status").text, /计算/);
+    assert.match(find("stf-status").text, /Calculating/);
     view.refresh(false);
-    assert.match(find("stf-status").text, /计算/, "Identical refresh must not erase progress");
+    assert.match(find("stf-status").text, /Calculating/, "Identical refresh must not erase progress");
     complete({ view: {}, seed: Array.from({ length: count }, () => ({})) });
     await new Promise((resolve) => setTimeout(resolve, 35));
     assert.equal(mounts, 1);
-    assert.match(find("stf-status").text, /初始化/);
+    assert.match(find("stf-status").text, /Starting/);
     assert.equal(find("stf-loading").hidden, false, "render() return is not readiness");
     find("stf-atlas-host").displayReady = true;
     await new Promise((resolve) => setTimeout(resolve, 550));
     assert.equal(find("stf-loading").hidden, true);
     assert.equal(find("stf-atlas-host").labelLayer.inert, true);
-    control(view, "显示标题").change(true);
+    control(view, "Show titles").change(true);
     assert.equal(find("stf-atlas-host").labelLayer.inert, false);
     assert.equal(find("stf-atlas-frame").attributes["aria-busy"], "false");
-    assert.match(find("stf-status").text, /4355 个节点/);
+    assert.match(find("stf-status").text, /4355 nodes/);
   } finally { f.plugin.onunload(); }
 });
 
@@ -459,7 +492,7 @@ test("title toggle is local presentation only, persists and does not restart eve
     const fingerprint = first.rendered;
     // Any attempt to rebuild or update Atlas on toggling must fail this test.
     first.mounted = { update() { assert.fail("Title toggles must not update Atlas"); }, dispose() {} };
-    control(first, "显示标题").change(false);
+    control(first, "Show titles").change(false);
     assert.equal(stage(first).attributes["data-show-titles"], "false");
     assert.equal(stage(second).attributes["data-show-titles"], "true");
     assert.equal(first.getState().options.showTitles, false);
@@ -471,8 +504,8 @@ test("title toggle is local presentation only, persists and does not restart eve
     assert.equal(prepares, before, "Same graph refresh preserves layout while titles are hidden");
     const reopened = await f.view(JSON.parse(JSON.stringify(first.getState())));
     assert.equal(stage(reopened).attributes["data-show-titles"], "false");
-    assert.equal(control(reopened, "显示标题").value, false);
-    control(first, "显示标题").change(true);
+    assert.equal(control(reopened, "Show titles").value, false);
+    control(first, "Show titles").change(true);
     assert.equal(stage(first).attributes["data-show-titles"], "true");
     assert.equal(stage(reopened).attributes["data-show-titles"], "false");
     assert.equal(f.reads.length, 0, "Presentation toggle must not read or re-index notes");
@@ -487,7 +520,7 @@ test("cancelled preparation cannot clear a replacement's message or mount after 
     f.plugin.runtime.prepare = () => new Promise((resolve, reject) => jobs.push({ resolve, reject }));
     f.plugin.runtime.mount = () => { mounts++; return { dispose() {} }; };
     const view = await f.view();
-    control(view, "标签").change(true); // no graph change, no unnecessary restart
+    control(view, "Tags").change(true); // no graph change, no unnecessary restart
     view.rendered = ""; view.refresh();
     const panel = view.contentEl.find((el: ElementDouble) => el.cls === "stf-loading")!;
     jobs[0]!.reject(Error("stale failure"));
@@ -504,13 +537,13 @@ test("cancelled preparation cannot clear a replacement's message or mount after 
 test("preparation failure keeps readable retry guidance and releases the loading timer", async () => {
   const f = await fixture();
   try {
-    f.plugin.runtime.prepare = () => Promise.reject(Error("布局计算超时"));
+    f.plugin.runtime.prepare = () => Promise.reject(Error("Layout timed out"));
     const view = await f.view();
     await new Promise<void>((resolve) => setImmediate(resolve));
     const find = (cls: string) => view.contentEl.find((el: ElementDouble) => el.cls === cls)!;
     assert.equal(find("stf-loading").hidden, false);
-    assert.match(find("stf-loading-title").text, /未完成/);
-    assert.match(find("stf-loading-hint").text, /重新读取/);
+    assert.match(find("stf-loading-title").text, /did not load/);
+    assert.match(find("stf-loading-hint").text, /Reload/);
     assert.equal(find("stf-atlas-frame").attributes["aria-busy"], "false");
   } finally { f.plugin.onunload(); }
 });
@@ -528,7 +561,7 @@ test("keyboard note menu uses the focused row's document and file-menu public ev
     assert.equal(prevented, 2);
     assert.deepEqual(menu.position, { x: 20, y: 80 });
     assert.equal(menu.document, button.ownerDocument);
-    assert.equal(menu.items[0]!.title, "打开笔记");
+    assert.equal(menu.items[0]!.title, "Open note");
     assert.equal(f.menuEvents[0]![0], "file-menu");
     assert.equal((f.menuEvents[0]![2] as FileDouble).path, "A.md");
     assert.equal(f.menuEvents[0]![3], "seetheforest-atlas");
@@ -544,8 +577,8 @@ test("tag and unresolved menus are labelled honestly and do not emit a file menu
   try {
     const view = await f.view();
     for (const [target, title] of [
-      [{ kind: "tag", tag: "#测试" }, "筛选此标签"],
-      [{ kind: "unresolved", source: "A.md", link: "Missing" }, "打开未解析链接…"],
+      [{ kind: "tag", tag: "#测试" }, "Filter by this tag"],
+      [{ kind: "unresolved", source: "A.md", link: "Missing" }, "Open unresolved link…"],
     ] as const) {
       f.plugin.index.targets.set("menu-test", target);
       view.contextMenu({ id: "menu-test" }, {});
@@ -562,7 +595,7 @@ test("failed navigation reports a safe notice instead of an unhandled rejection"
     f.plugin.runAction(async () => { throw Error("private-note-path"); });
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.equal(f.notices.length, 1);
-    assert.match(f.notices[0]!, /无法打开目标/);
+    assert.match(f.notices[0]!, /Could not open/);
     assert.doesNotMatch(f.notices[0]!, /private-note-path/);
   } finally { f.plugin.onunload(); }
 });
@@ -685,7 +718,7 @@ test("mouse ribbon opens the global Atlas tab without the command palette", asyn
     assert.equal(f.plugin.ribbons.length, 1);
     const ribbon = f.plugin.ribbons[0];
     assert.equal(ribbon.icon, "network");
-    assert.equal(ribbon.title, "打开 Atlas 全局星图");
+    assert.equal(ribbon.title, "Open the global Atlas graph");
     ribbon.callback();
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.deepEqual(states, [
@@ -713,9 +746,9 @@ test("real view events isolate filters, depth and follow across panels", async (
   try {
     const a = await f.view({ local: true, centerPath: "A.md" });
     const b = await f.view({ local: true, centerPath: "B.md" });
-    control(a, "标签").change(true);
-    control(a, "局部关系深度").change(4);
-    control(a, "局部图跟随当前笔记").change(false);
+    control(a, "Tags").change(true);
+    control(a, "Link depth").change(4);
+    control(a, "Follow active note").change(false);
     a.follow("C.md");
     b.follow("C.md");
     assert.equal(a.getState().options.tags, true);
@@ -736,7 +769,7 @@ test("restored controls and tag navigation stay local; indexing sees all views' 
     const a = await f.view({ options: { query: "content:光", depth: 3 } });
     const b = await f.view();
     assert.equal(search(a).value, "content:光");
-    assert.equal(control(a, "局部关系深度").value, 3);
+    assert.equal(control(a, "Link depth").value, 3);
     const pending = f.plugin.runtime.signals.at(-1)!;
     search(b).value = "path:A";
     search(b).events.get("input")!();
@@ -791,7 +824,7 @@ test("sidebar groups controls and exposes local options only in a local graph", 
     const find = (cls: string) =>
       view.contentEl.find((el: ElementDouble) => el.cls === cls)!;
     assert.equal(find("stf-local-controls").hidden, true);
-    assert.equal(find("stf-scope").text, "全局星图");
+    assert.equal(find("stf-scope").text, "Global graph");
     const panel = find("stf-toggle-panel");
     const workspace = find("stf-workspace");
     assert.equal(workspace.attributes["data-sidebar-open"], "false");
@@ -814,8 +847,8 @@ test("sidebar groups controls and exposes local options only in a local graph", 
       {},
     );
     assert.equal(find("stf-local-controls").hidden, false);
-    assert.equal(find("stf-scope").text, "局部星图");
-    assert.equal(control(view, "局部关系深度").value, 3);
+    assert.equal(find("stf-scope").text, "Local graph");
+    assert.equal(control(view, "Link depth").value, 3);
     await view.setState({ local: false, options: { depth: 3 } }, {});
     assert.equal(find("stf-local-controls").hidden, true);
     assert.equal(view.getState().options.depth, 3);

@@ -1,8 +1,12 @@
+import { setLanguage } from "../src/i18n";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createPlayControls } from "../src/play-controls";
 
-test("games isolate temporary progress, ignore non-notes and release optional sound", () => {
+test("games isolate temporary progress, ignore non-notes and release optional sound", (testContext) => {
+  // Exercise Chinese controls alongside the English browser suite.
+  setLanguage("zh");
+  testContext.after(() => setLanguage("en"));
   let opened = 0,
     closed = 0;
   const tones: number[] = [];

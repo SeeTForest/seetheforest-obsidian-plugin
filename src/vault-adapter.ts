@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { getAllTags, type App } from "obsidian";
 import type { Snapshot, VaultEntry } from "./graph";
 
@@ -36,7 +37,7 @@ export async function readSnapshot(
           const cache = app.metadataCache.getFileCache(file);
           if (markdown && !cache)
             throw new Error(
-              "正在等待 Obsidian 完成笔记索引；索引就绪后会自动重试。",
+              t("Waiting for Obsidian to index your notes. Atlas will retry automatically."),
             );
           entry = {
             path,

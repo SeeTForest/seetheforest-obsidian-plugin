@@ -1,3 +1,4 @@
+import { t, isChinese, linkCount } from "./i18n";
 import type {
   NetworkData,
   NetworkNode,
@@ -169,6 +170,16 @@ function node(
   };
 }
 
+// Keep layout and palette keys stable. Localize only the built-in group captions.
+export function groupLabel(group = "") {
+  switch (group) {
+    case "未分类": return t("Uncategorized");
+    case "未解析链接": return t("Unresolved links");
+    case "标签": return t("Tags");
+    default: return group.replace(/^\d+-/u, "");
+  }
+}
+
 function countRelations(graph: NetworkData): void {
   const incoming = new Map<string, Set<string>>(),
     outgoing = new Map<string, Set<string>>();
@@ -181,7 +192,8 @@ function countRelations(graph: NetworkData): void {
   for (const n of graph.nodes) {
     n.incomingCount = incoming.get(n.id)?.size ?? 0;
     n.outgoingCount = outgoing.get(n.id)?.size ?? 0;
-    n.accessibilityLabel = `${n.label}，${(n.group ?? "").replace(/^\d+-/u, "")}，${n.incomingCount + n.outgoingCount} 条关系`;
+    n.accessibilityLabel = [n.label, groupLabel(n.group), linkCount(n.incomingCount + n.outgoingCount)]
+      .filter(Boolean).join(isChinese() ? "，" : ", ");
   }
 }
 

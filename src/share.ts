@@ -1,3 +1,4 @@
+import { t, nodeCount, linkCount } from "./i18n";
 export type Create = <K extends keyof HTMLElementTagNameMap>(tag: K) => HTMLElementTagNameMap[K];
 export interface Card {
   title: string;
@@ -39,7 +40,7 @@ export function cardDetail(source: Pick<ShareSource, "nodes" | "edges">, card: C
   const items = [];
   if (card.date) items.push([today.getFullYear(), today.getMonth() + 1, today.getDate()]
     .map(n => String(n).padStart(2, "0")).join("."));
-  if (card.counts) items.push(source.nodes + " 个节点", source.edges + " 条关系");
+  if (card.counts) items.push(nodeCount(source.nodes), linkCount(source.edges));
   return items.join("   /   ");
 }
 
@@ -62,7 +63,7 @@ export function paintShare(
   ctx.fillRect(72, 1050, 72, 2);
   ctx.fillStyle = "#e2e7ea";
   ctx.font = "600 44px " + font;
-  ctx.fillText(card.title.trim() || "我的知识星图", 72, detail ? 1135 : 1160, 870);
+  ctx.fillText(card.title.trim() || t("My knowledge graph"), 72, detail ? 1135 : 1160, 870);
   ctx.font = "29px " + font;
   ctx.fillStyle = "#a9bdcd";
   ctx.fillText(detail, 72, 1190, 830);

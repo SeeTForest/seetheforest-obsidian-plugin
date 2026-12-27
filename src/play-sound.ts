@@ -1,7 +1,5 @@
 import type { NetworkPlayEvent, NetworkPlayField } from "@seetheforest/atlas";
 
-export const voices = ["星海潮汐", "绒音钢琴", "暖木水滴"] as const;
-
 // All voices are synthesized in the panel's own window, with no audio downloads.
 export class PlaySound {
   private lastHit = -Infinity;

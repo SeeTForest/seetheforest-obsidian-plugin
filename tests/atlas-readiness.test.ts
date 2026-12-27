@@ -87,14 +87,14 @@ test("loading paint yields two frames and cancels without mounting late", async 
 });
 
 test("long-wait wording is truthful, contains no invented percentage or failure", () => {
-  assert.match(loadingMessage("layout", 0).title, /计算/);
-  assert.match(loadingMessage("display", 0).title, /初始化/);
-  assert.match(loadingMessage("checking", 0).hint, /完全一致/);
-  assert.match(loadingMessage("layout", 16).hint, /多轮计算/);
-  assert.match(loadingMessage("display", 16).hint, /物理引擎/);
-  assert.match(loadingMessage("display", 120).hint, /尚未收到就绪信号/);
-  assert.equal(loadingMessage("display", 120.9).elapsed, "已等待 120 秒");
-  assert.doesNotMatch(JSON.stringify(loadingMessage("display", 1000)), /%|预计|完成率/);
+  assert.match(loadingMessage("layout", 0).title, /Calculating/);
+  assert.match(loadingMessage("display", 0).title, /Starting/);
+  assert.match(loadingMessage("checking", 0).hint, /everything matches/);
+  assert.match(loadingMessage("layout", 16).hint, /several passes/);
+  assert.match(loadingMessage("display", 16).hint, /physics engine/);
+  assert.match(loadingMessage("display", 120).hint, /Still waiting/);
+  assert.equal(loadingMessage("display", 120.9).elapsed, "120s elapsed");
+  assert.doesNotMatch(JSON.stringify(loadingMessage("display", 1000)), /%|estimate|percent/);
 });
 
 test("loading UI preserves counts, stops clocks on failure/close, and does not live-announce seconds", () => {
@@ -118,19 +118,19 @@ test("loading UI preserves counts, stops clocks on failure/close, and does not l
   const loading = new LoadingStatus(frame as unknown as HTMLElement, status as unknown as HTMLElement);
   const panel = frame.children[0]!, card = panel.children[0]!;
   loading.begin(4355, 5418, false);
-  assert.equal(card.children[1]!.text, "4355 个节点 · 5418 条关系");
+  assert.equal(card.children[1]!.text, "4355 nodes · 5418 links");
   assert.equal(card.children[2]!.attributes["aria-hidden"], "true");
   assert.equal(frame.attributes["aria-busy"], "true");
   assert.equal(panel.hidden, false);
   loading.setPhase("display");
-  assert.match(status.text, /初始化/);
+  assert.match(status.text, /Starting/);
   window.tick(); assert.equal(window.timers.size, 1);
-  loading.fail("布局计算超时。");
+  loading.fail("Layout timed out.");
   assert.equal(window.timers.size, 0); assert.equal(panel.hidden, false);
-  assert.match(card.children[3]!.text, /重新读取/);
+  assert.match(card.children[3]!.text, /Reload/);
   loading.begin(5000, 7000, true);
   assert.equal(panel.attributes["data-updating"], "true");
-  assert.equal(card.children[1]!.text, "5000 个节点 · 7000 条关系");
+  assert.equal(card.children[1]!.text, "5000 nodes · 7000 links");
   loading.stop(); loading.stop();
   assert.equal(window.timers.size, 0); assert.equal(panel.hidden, true);
   assert.equal(frame.attributes["aria-busy"], "false");

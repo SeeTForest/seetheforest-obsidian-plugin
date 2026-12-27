@@ -1,3 +1,4 @@
+import { t, graphCounts, setLanguage, isChinese } from "./i18n";
 import {
   Plugin,
   ItemView,
@@ -44,7 +45,7 @@ export default class ForestPlugin extends Plugin {
   runtime = new AtlasRuntime();
   layoutCache!: LayoutCache;
   index?: IndexedGraph;
-  error = "正在等待笔记索引…";
+  error = "";
   ready = false;
   job?: LatestJob<IndexedGraph>;
   private saving = Promise.resolve();
@@ -62,40 +63,42 @@ export default class ForestPlugin extends Plugin {
     const data = loaded && typeof loaded === "object" ? loaded as Record<string, unknown> : {};
     if (!this.alive) return;
     this.settings = normalizeSettings(data?.settings);
+    setLanguage(this.settings.language);
+    this.error = t("Waiting for the note index…");
     this.layoutCache = new LayoutCache(this.app);
     this.ids = new Identities(data?.identities);
     this.registerView(VIEW, (leaf) => new ForestView(leaf, this));
-    this.addRibbonIcon("network", "打开 Atlas 全局星图", () => {
+    this.addRibbonIcon("network", t("Open the global Atlas graph"), () => {
       this.runAction(() => this.open(false));
     });
     this.addCommand({
       id: "open-global",
-      name: "打开全局星图",
+      name: t("Open global graph"),
       callback: () => {
         this.runAction(() => this.open(false));
       },
     });
     this.addCommand({
       id: "open-local",
-      name: "打开局部星图",
+      name: t("Open local graph"),
       callback: () => {
         this.runAction(() => this.open(true));
       },
     });
     this.addCommand({
       id: "rebuild",
-      name: "重新读取当前笔记库",
+      name: t("Reload vault"),
       callback: () => this.rebuild(),
     });
     this.addCommand({
       id: "clear-cache",
-      name: "清除星图缓存",
+      name: t("Clear graph cache"),
       callback: () => {
         this.runtime.clearLayouts();
         this.entries = new Map();
         new Notice(this.layoutCache.clear()
-          ? "已清除星图缓存，当前视图保留。"
-          : "已清除内存缓存，未能清除本机布局缓存。");
+          ? t("Graph cache cleared. The current view is unchanged.")
+          : t("Memory cache cleared. Could not clear the local layout cache."));
       },
     });
     this.addSettingTab(new ForestSettings(this.app, this));
@@ -118,7 +121,7 @@ export default class ForestPlugin extends Plugin {
       },
       (error) => {
         this.error =
-          error instanceof Error ? error.message : "索引失败，请重试";
+          error instanceof Error ? error.message : t("Could not index notes. Try again.");
         this.views().forEach((view) => view.showError());
       },
     );
@@ -156,7 +159,7 @@ export default class ForestPlugin extends Plugin {
       this.ready = true;
     } catch (error) {
       if (!this.alive) return;
-      this.error = error instanceof Error ? error.message : "Atlas 加载失败";
+      this.error = error instanceof Error ? error.message : t("Could not load Atlas");
       new Notice(this.error);
     }
     this.app.workspace.onLayoutReady(() => {
@@ -182,7 +185,7 @@ export default class ForestPlugin extends Plugin {
         await action();
       } catch {
         if (this.alive)
-          new Notice("无法打开目标，请检查笔记是否存在以及工作区是否可用，然后重试。");
+          new Notice(t("Could not open this item. Check the note and workspace, then try again."));
       }
     })();
   }
@@ -252,7 +255,7 @@ export default class ForestPlugin extends Plugin {
     });
     return this.saving.catch(() => {
       if (this.queuedRevision === revision) this.queuedRevision = this.savedRevision;
-      if (this.alive) new Notice("见林设置保存失败，请检查笔记库写入权限。");
+      if (this.alive) new Notice(t("Could not save Atlas settings. Check your vault’s write permissions."));
     });
   }
   async open(local: boolean): Promise<void> {
@@ -296,7 +299,7 @@ class ForestView extends ItemView {
     return VIEW;
   }
   getDisplayText(): string {
-    return this.local ? "见林 · 局部星图" : "见林 · 全局星图";
+    return this.local ? t("Atlas · Local graph") : t("Atlas · Global graph");
   }
   getIcon(): string {
     return "network";
@@ -325,12 +328,13 @@ class ForestView extends ItemView {
     this.contentEl.empty();
     this.syncControls = [];
     this.contentEl.addClass("stf-view");
+    this.contentEl.setAttribute("lang", isChinese() ? "zh-CN" : "en");
     const tools = this.contentEl.createDiv({ cls: "stf-toolbar" });
     const identity = tools.createDiv({ cls: "stf-identity" });
-    identity.createSpan({ cls: "stf-brand", text: "见林" });
+    identity.createSpan({ cls: "stf-brand", text: t("Atlas") });
     const scope = identity.createSpan({ cls: "stf-scope" });
     this.syncControls.push(() => {
-      scope.setText(this.local ? "局部星图" : "全局星图");
+      scope.setText(this.local ? t("Local graph") : t("Global graph"));
     });
     this.status = tools.createDiv({
       cls: "stf-status",
@@ -339,32 +343,32 @@ class ForestView extends ItemView {
     const field = tools.createEl("label", { cls: "stf-search" });
     const search = field.createEl("input", {
       type: "search",
-      placeholder: "搜索笔记、path:、tag:、[属性:值]",
+      placeholder: t("Search notes, path:, tag:, [property:value]"),
     });
     search.value = this.options.query;
     this.syncControls.push(() => {
       search.value = this.options.query;
     });
-    search.setAttribute("aria-label", "筛选笔记");
+    search.setAttribute("aria-label", t("Filter notes"));
     this.registerDomEvent(search, "input", () => {
       this.updateOptions({ query: search.value });
     });
     const retry = tools.createEl("button", {
       cls: "stf-refresh",
-      attr: { "aria-label": "重新读取", title: "重新读取笔记与链接" },
+      attr: { "aria-label": t("Reload"), title: t("Reload notes and links") },
     });
     this.registerDomEvent(retry, "click", () => {
       this.plugin.rebuild();
     });
     const togglePanel = tools.createEl("button", {
       cls: "stf-toggle-panel",
-      text: "筛选与笔记",
+      text: t("Filters & notes"),
       attr: { "aria-expanded": "false" },
     });
     const workspace = this.contentEl.createDiv({ cls: "stf-workspace" });
     const sidebar = workspace.createEl("aside", {
       cls: "stf-sidebar",
-      attr: { "aria-label": "星图范围与笔记导航" },
+      attr: { "aria-label": t("Graph filters and note navigation") },
     });
     const setPanelOpen = (open: boolean) => {
       sidebar.hidden = !open;
@@ -384,22 +388,22 @@ class ForestView extends ItemView {
     });
     const controls = sidebar.createEl("details", { cls: "stf-filters" });
     controls.open = true;
-    controls.createEl("summary", { text: "范围与过滤" });
+    controls.createEl("summary", { text: t("Scope and filters") });
     const scopeNote = controls.createEl("p", { cls: "stf-panel-hint" });
     this.syncControls.push(() => {
       scopeNote.setText(
         this.local
-          ? `围绕：${this.centerPath || "请先选择笔记"}`
-          : "筛选只影响当前星图。",
+          ? (isChinese() ? "围绕：" : "Centered on ") + (this.centerPath || t("Select a note first"))
+          : t("Filters apply only to this graph."),
       );
     });
     const visibility = controls.createDiv({ cls: "stf-filter-group" });
-    visibility.createEl("h3", { text: "显示内容" });
+    visibility.createEl("h3", { text: t("Show") });
     for (const [key, title] of [
-      ["tags", "标签"],
-      ["attachments", "附件"],
-      ["existingOnly", "仅已有笔记"],
-      ["orphans", "孤立节点"],
+      ["tags", t("Tags")],
+      ["attachments", t("Attachments")],
+      ["existingOnly", t("Existing notes only")],
+      ["orphans", t("Orphans")],
     ] as const) {
       new Setting(visibility).setName(title).addToggle((toggle) => {
         toggle.setValue(this.options[key]).onChange((value) => {
@@ -411,10 +415,10 @@ class ForestView extends ItemView {
       });
     }
     const appearance = controls.createDiv({ cls: "stf-filter-group" });
-    appearance.createEl("h3", { text: "星图外观" });
+    appearance.createEl("h3", { text: t("Appearance") });
     new Setting(appearance)
-      .setName("显示标题")
-      .setDesc("隐藏后仍可悬停预览。")
+      .setName(t("Show titles"))
+      .setDesc(t("Hover to preview hidden titles."))
       .addToggle((toggle) => {
         toggle.setValue(this.options.showTitles).onChange((showTitles) => {
           this.options = normalizeViewOptions({ ...this.options, showTitles });
@@ -428,12 +432,12 @@ class ForestView extends ItemView {
         });
       });
     const localControls = controls.createDiv({ cls: "stf-local-controls" });
-    localControls.createEl("h3", { text: "局部探索" });
+    localControls.createEl("h3", { text: t("Local exploration") });
     this.syncControls.push(() => {
       localControls.hidden = !this.local;
     });
     new Setting(localControls)
-      .setName("局部图跟随当前笔记")
+      .setName(t("Follow active note"))
       .addToggle((toggle) => {
         toggle
           .setValue(this.options.follow)
@@ -446,11 +450,11 @@ class ForestView extends ItemView {
     this.syncControls.push(() => {
       depthLabel.setText(
         this.options.depth === 0
-          ? "深度 0 · 仅中心笔记"
-          : `深度 ${this.options.depth} · 从中心向外展开的关系层数`,
+          ? t("Depth 0 · Center note only")
+          : `${t("Depth")} ${this.options.depth} · ${t("Steps from the center note")}`,
       );
     });
-    new Setting(localControls).setName("局部关系深度").addSlider((slider) => {
+    new Setting(localControls).setName(t("Link depth")).addSlider((slider) => {
       slider
         .setLimits(0, 20, 1)
         .setValue(this.options.depth)
@@ -463,10 +467,10 @@ class ForestView extends ItemView {
       });
     });
     new Setting(localControls)
-      .setName("局部关系方向")
+      .setName(t("Link direction"))
       .addDropdown((dropdown) => {
         dropdown
-          .addOptions({ both: "双向", incoming: "入链", outgoing: "出链" })
+          .addOptions({ both: t("Both"), incoming: t("Incoming"), outgoing: t("Outgoing") })
           .setValue(this.options.direction)
           .onChange((value) => {
             this.updateOptions({ direction: value as Settings["direction"] });
@@ -477,14 +481,14 @@ class ForestView extends ItemView {
       });
     const details = sidebar.createEl("details", { cls: "stf-text" });
     details.open = true;
-    details.createEl("summary", { text: "笔记列表" });
+    details.createEl("summary", { text: t("Note list") });
     details.createEl("p", {
       cls: "stf-panel-hint",
-      text: "点击标题或按回车打开原文。",
+      text: t("Click a title or press Enter to open a note."),
     });
     this.text = details.createEl("ul", {
       cls: "stf-note-list",
-      attr: { "aria-label": "当前范围内的笔记与节点" },
+      attr: { "aria-label": t("Notes and nodes in this graph") },
     });
     this.registerDomEvent(details, "toggle", () => {
       if (details.open) this.renderText();
@@ -518,7 +522,7 @@ class ForestView extends ItemView {
     this.layoutAbort = undefined;
     this.rendered = "";
     this.loading?.stop();
-    this.status?.setText("正在更新本面板的筛选…");
+    this.status?.setText(t("Updating filters…"));
     this.plugin.refresh(80);
   }
   invalidateLayout(): void {
@@ -603,8 +607,8 @@ class ForestView extends ItemView {
       this.rendered = fingerprint;
       if (!graph.nodes.length) {
         this.release();
-        this.status?.setText("0 个节点 · 0 条关系");
-        this.stage.setText("当前范围没有节点，请调整过滤条件或选择笔记。");
+        this.status?.setText(graphCounts(0, 0));
+        this.stage.setText(t("No nodes in this graph. Adjust the filters or select a note."));
       } else {
         this.layoutAbort?.abort();
         const controller = new AbortController();
@@ -642,7 +646,7 @@ class ForestView extends ItemView {
               if (this.stage) setTitleVisibility(this.stage, this.options.showTitles);
               this.loading?.stop();
               this.status?.setText(
-                `${graph.nodes.length} 个节点 · ${graph.edges.length} 条关系`,
+                graphCounts(graph.nodes.length, graph.edges.length),
               );
             });
           })
@@ -650,7 +654,7 @@ class ForestView extends ItemView {
             if (!controller.signal.aborted) {
               this.rendered = "";
               this.loading?.fail(
-                error instanceof Error ? error.message : "星图准备失败，请重试",
+                error instanceof Error ? error.message : t("Could not prepare the graph. Try again."),
               );
             }
           });
@@ -660,7 +664,7 @@ class ForestView extends ItemView {
       this.rendered = "";
       this.layoutAbort?.abort();
       this.loading?.fail(
-        error instanceof Error ? error.message : "无法显示星图",
+        error instanceof Error ? error.message : t("Could not display the graph"),
       );
     }
   }
@@ -674,7 +678,7 @@ class ForestView extends ItemView {
       if (!graph.nodes.length)
         this.text.createEl("li", {
           cls: "stf-list-empty",
-          text: "没有匹配的节点，请调整搜索或过滤。",
+          text: t("No matching nodes. Adjust the search or filters."),
         });
       // Text fallback never truncates the knowledge network.
       for (const node of graph.nodes) {
@@ -683,10 +687,10 @@ class ForestView extends ItemView {
           target?.kind === "file"
             ? target.path
             : target?.kind === "tag"
-              ? `标签 · ${target.tag}`
+              ? t("Tag · ") + target.tag
               : target?.kind === "unresolved"
-                ? `未解析 · ${target.source} → ${target.link}`
-                : "节点";
+                ? t("Unresolved · ") + `${target.source} → ${target.link}`
+                : t("Node");
         const row = this.text.createEl("li");
         const button = row.createEl("button", {
           cls: "stf-note-link",
@@ -714,7 +718,7 @@ class ForestView extends ItemView {
         });
       }
     } catch (error) {
-      this.text.setText(error instanceof Error ? error.message : "列表不可用");
+      this.text.setText(error instanceof Error ? error.message : t("Note list unavailable"));
     }
   }
   private contextMenu(
@@ -726,13 +730,13 @@ class ForestView extends ItemView {
     if (!target) return;
     const menu = new Menu();
     menu.addItem((item) =>
-      item.setTitle(target.kind === "tag" ? "筛选此标签" : target.kind === "unresolved" ? "打开未解析链接…" : "打开笔记").onClick(() => {
+      item.setTitle(target.kind === "tag" ? t("Filter by this tag") : target.kind === "unresolved" ? t("Open unresolved link…") : t("Open note")).onClick(() => {
         this.plugin.runAction(() => this.openNode(node.id, event));
       }),
     );
     if (target.kind === "file") {
       menu.addItem((item) =>
-        item.setTitle("在此查看局部关系").onClick(() => {
+        item.setTitle(t("Explore local graph here")).onClick(() => {
           this.local = true;
           this.centerPath = target.path;
           this.refresh();
@@ -771,7 +775,7 @@ class ForestView extends ItemView {
     }
     const file = this.app.vault.getAbstractFileByPath(target.path);
     if (!(file instanceof TFile)) {
-      new Notice("笔记已移动或删除，正在更新星图。");
+      new Notice(t("The note moved or was deleted. Updating the graph."));
       this.plugin.refresh();
       return;
     }
@@ -800,19 +804,19 @@ class MissingNoteModal extends Modal {
     super(app);
   }
   onOpen(): void {
-    this.titleEl.setText("未解析的链接");
+    this.titleEl.setText(t("Unresolved link"));
     this.contentEl.createEl("p", {
-      text: `${this.target.link} 尚未对应已有笔记。继续将由 Obsidian 按原链接位置打开或创建。`,
+      text: this.target.link + t(" does not exist. Obsidian will open or create the note at the original link location."),
     });
     new Setting(this.contentEl)
       .addButton((button) =>
-        button.setButtonText("打开或创建笔记").onClick(() => {
+        button.setButtonText(t("Open or create note")).onClick(() => {
           this.close();
           this.openTarget();
         }),
       )
       .addButton((button) =>
-        button.setButtonText("取消").onClick(() => this.close()),
+        button.setButtonText(t("Cancel")).onClick(() => this.close()),
       );
   }
   onClose(): void {
@@ -854,26 +858,41 @@ class ForestSettings extends PluginSettingTab {
     // Do not use automatic setting writes: data.json also contains identities.
     return [
       {
-        name: "隐私与离线运行",
-        desc: "所有笔记只在当前设备读取。Atlas 保留黑曜石星图视觉；原生 Graph 功能对照见插件 README。",
+        name: t("Plugin language"),
+        desc: t("Reload the plugin to apply the language. Your notes stay unchanged."),
+        render: (row) => {
+          row.addDropdown((dropdown) => dropdown
+            .addOptions({ en: "English", zh: "简体中文" })
+            .setValue(this.plugin.settings.language)
+            .onChange(async (value) => {
+              if (value !== "en" && value !== "zh") return;
+              this.plugin.settings.language = value;
+              await this.plugin.persist();
+              new Notice(t("Reload the plugin to change the language."));
+            }));
+        },
+      },
+      {
+        name: t("Privacy and offline use"),
+        desc: t("Atlas reads notes only on this device. See the plugin README for a comparison with the built-in graph."),
         render: () => {},
       },
       {
-        name: "重启后复用全局星图布局",
-        desc: "在本机为当前库保留一份大图布局，输入改变时重新计算。不保存笔记标题或正文。关闭后清除这份缓存。",
+        name: t("Reuse global layout after restart"),
+        desc: t("Keep one large layout locally for this vault. Changes trigger a recalculation. No titles or note text are cached. Turn off to clear the layout."),
         render: (row) => {
           row.addToggle((toggle) => toggle.setValue(this.plugin.settings.cacheLayout)
             .onChange(async (value) => {
               this.plugin.settings.cacheLayout = value;
               if (!value && !this.plugin.layoutCache.clear())
-                new Notice("已停用复用，未能清除本机布局缓存。");
+                new Notice(t("Layout reuse is off, but the cache could not be cleared."));
               await this.plugin.persist();
             }));
         },
       },
       {
-        name: "排除条件",
-        desc: "每行一个搜索条件。Obsidian 内部排除设置没有稳定公共 API；请在此显式设置。",
+        name: t("Exclusions"),
+        desc: t("Enter one search per line. Add exclusions here even if you already set them in Obsidian."),
         render: (row) => {
           row.addTextArea((area) =>
             area.setValue(this.plugin.settings.exclusions.join("\n"))
@@ -889,14 +908,14 @@ class ForestSettings extends PluginSettingTab {
         },
       },
       {
-        name: "颜色分组（第一个匹配条件优先）",
+        name: t("Color groups (first match wins)"),
         render: (row) => { row.setHeading(); },
       },
       ...this.plugin.settings.groups.map((group, index) => ({
-        name: `分组 ${index + 1}`,
+        name: `${t("Group")} ${index + 1}`,
         render: (row: Setting) => {
           row.addText((text) =>
-            text.setPlaceholder("例如 tag:学习")
+            text.setPlaceholder(t("Example: tag:learning"))
               .setValue(group.query)
               .onChange(async (value) => {
                 group.query = value;
@@ -910,7 +929,7 @@ class ForestSettings extends PluginSettingTab {
               this.plugin.refresh();
             }),
           ).addButton((button) =>
-            button.setButtonText("移除").onClick(async () => {
+            button.setButtonText(t("Remove")).onClick(async () => {
               this.plugin.settings.groups.splice(index, 1);
               await this.plugin.persist();
               this.plugin.refresh();
@@ -920,10 +939,10 @@ class ForestSettings extends PluginSettingTab {
         },
       })),
       {
-        name: "添加颜色分组",
+        name: t("Add color group"),
         render: (row) => {
           row.addButton((button) =>
-            button.setButtonText("添加颜色分组").onClick(async () => {
+            button.setButtonText(t("Add color group")).onClick(async () => {
               this.plugin.settings.groups.push({ query: "", color: "#92b0c8" });
               await this.plugin.persist();
               this.refreshSettings();
@@ -932,12 +951,12 @@ class ForestSettings extends PluginSettingTab {
         },
       },
       {
-        name: "恢复插件默认设置",
-        desc: "重置排除条件、颜色分组与新面板默认值；不改变已打开面板的独立范围。",
+        name: t("Reset plugin settings"),
+        desc: t("Reset exclusions, color groups and defaults for new panels. Open panels keep their filters."),
         render: (row) => {
           row.addButton((button) =>
-            button.setButtonText("恢复").onClick(async () => {
-              this.plugin.settings = normalizeSettings(DEFAULTS);
+            button.setButtonText(t("Reset")).onClick(async () => {
+              this.plugin.settings = normalizeSettings({ ...DEFAULTS, language: this.plugin.settings.language });
               await this.plugin.persist();
               this.plugin.refresh();
               this.refreshSettings();

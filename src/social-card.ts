@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { NoteHighlight } from "./share";
 
 export interface SocialCard {
@@ -174,11 +175,11 @@ export function paintSocialCard(
   ctx.fillStyle = gold;
   ctx.fillRect(x, heading - 10, 54, 3);
   ctx.font = "600 21px " + font;
-  ctx.fillText("PERSONAL KNOWLEDGE CARD", x + 74, heading);
+  ctx.fillText(t("PERSONAL KNOWLEDGE CARD"), x + 74, heading);
   drawAvatar(ctx, card, tall ? 314 : 343, tall ? 286 : 371, tall ? 201 : 219);
   ctx.fillStyle = white;
   ctx.font = "700 " + (tall ? 75 : 66) + "px " + font;
-  ctx.fillText(card.name.trim() || "我的知识名片", x, tall ? 250 : 685, max);
+  ctx.fillText(card.name.trim() || t("My knowledge card"), x, tall ? 250 : 685, max);
   drawTopics(ctx, card.topics, x, tall ? 300 : 722, max);
   ctx.fillStyle = muted;
   ctx.font = "30px " + font;

@@ -1,3 +1,5 @@
+import { isChinese, t } from "./i18n";
+import { groupLabel } from "./graph";
 // Build controls in the owning Obsidian window, including detached panels.
 import { createPlayControls } from "./play-controls";
 import { openShare } from "./share-dialog";
@@ -31,20 +33,20 @@ export function createNetworkControls(
   const edges = create("div");
   edges.className = "atlas-edge-visibility";
   edges.setAttribute("role", "group");
-  edges.setAttribute("aria-label", "关系连线显示方式");
+  edges.setAttribute("aria-label", t("Link visibility"));
   const caption = create("span");
-  caption.textContent = "连线";
+  caption.textContent = t("Links");
   edges.append(caption);
   for (const [mode, label] of [
-    ["none", "无"],
-    ["skeleton", "骨架"],
-    ["all", "全部"],
+    ["none", t("None")],
+    ["skeleton", t("Backbone")],
+    ["all", t("All")],
   ] as const) {
     const button = create("button");
     button.type = "button";
     button.textContent = label;
-    button.title = mode === "none" ? "仅在悬停或选择节点时显示关联"
-      : mode === "skeleton" ? "只显示骨架连线" : "显示全部连线";
+    button.title = mode === "none" ? t("Show links only on hover or selection")
+      : mode === "skeleton" ? t("Show backbone links only") : t("Show all links");
     button.dataset.edgeVisibilityMode = mode;
     button.setAttribute("aria-pressed", String(mode === callbacks.initialEdges));
     button.addEventListener("click", () => {
@@ -58,7 +60,7 @@ export function createNetworkControls(
   assembly.className = "atlas-assembly-controls";
   const play = create("button");
   play.type = "button";
-  play.textContent = "观看生成";
+  play.textContent = t("Watch formation");
   const status = create("span");
   status.setAttribute("role", "status");
   let controller: NetworkController | undefined;
@@ -79,12 +81,12 @@ export function createNetworkControls(
   const exportButton = create("button");
   exportButton.type = "button";
   exportButton.className = "stf-share-open";
-  exportButton.textContent = "分享星图";
+  exportButton.textContent = t("Share graph");
   exportButton.addEventListener("click", () => previewShare(callbacks.shareSource()));
   assembly.append(play, status, exportButton);
   const trail = create("nav");
   trail.className = "stf-network-trail";
-  trail.setAttribute("aria-label", "探索路径");
+  trail.setAttribute("aria-label", t("Exploration path"));
   trail.hidden = true;
   let path: NetworkNode[] = [];
   const preview = create("aside");
@@ -131,7 +133,7 @@ export function createNetworkControls(
     trail.replaceChildren();
     trail.hidden = path.length === 0;
     const caption = create("span");
-    caption.textContent = "当前路径";
+    caption.textContent = t("Path");
     trail.append(caption);
     for (const item of path) {
       const step = create("button");
@@ -167,7 +169,7 @@ export function createNetworkControls(
       showPreview(Boolean(node));
       if (!node) return;
       const role = create("span");
-      role.textContent = node.role === "hub" ? "主题导航枢纽" : "知识笔记";
+      role.textContent = node.role === "hub" ? t("Topic hub") : t("Note");
       const label = create("strong");
       label.textContent = node.label;
       preview.append(role, label);
@@ -177,9 +179,9 @@ export function createNetworkControls(
       message?: string,
     ) {
       playing = state === "playing";
-      play.textContent = playing ? "停止生成" : "观看生成";
+      play.textContent = playing ? t("Stop formation") : t("Watch formation");
       status.textContent =
-        state === "error" ? (message ?? "生成未完成，请重试") : "";
+        state === "error" ? (message ?? t("Could not play the animation. Try again.")) : "";
     },
     selection(node: NetworkNode | undefined, linked: boolean) {
       inspector?.remove();
@@ -194,16 +196,16 @@ export function createNetworkControls(
       inspector = create("aside");
       inspector.className = "atlas-inspector atlas-inspector--immersive";
       inspector.setAttribute("aria-live", "polite");
-      inspector.setAttribute("aria-label", `${node.label} 内容预览`);
+      inspector.setAttribute("aria-label", node.label + t(" preview"));
       const close = create("button");
       close.type = "button";
       close.className = "atlas-inspector__close";
       close.textContent = "×";
-      close.setAttribute("aria-label", "关闭内容预览");
+      close.setAttribute("aria-label", t("Close preview"));
       close.addEventListener("click", () => callbacks.select(undefined));
       const group = create("span");
       group.className = "atlas-inspector__index";
-      group.textContent = (node.group ?? "").replace(/^\d+-/u, "");
+      group.textContent = groupLabel(node.group);
       const title = create("h3");
       title.textContent = node.label;
       inspector.append(close, group, title);
@@ -211,21 +213,24 @@ export function createNetworkControls(
         const relation = create("details");
         relation.className = "atlas-inspector__relation";
         const label = create("summary");
-        label.textContent = "为什么相连";
+        label.textContent = t("Why connected?");
         relation.append(
           label,
           node.id.startsWith("tag:")
-            ? "笔记使用了这个标签。"
+            ? t("This note uses the tag.")
             : node.id.startsWith("missing:")
-              ? "这条链接指向尚未创建的笔记。"
-              : "高亮连线表示当前节点的直接关联。",
+              ? t("This link points to a note that does not yet exist.")
+              : t("Highlighted links connect directly to this node."),
         );
         inspector.append(relation);
       }
       const read = create("a");
       read.className = "atlas-inspector__primary";
       read.href = `#${encodeURIComponent(node.id)}`;
-      read.append("阅读原文 ");
+      const action = node.id.startsWith("tag:") ? t("Filter by this tag")
+        : node.id.startsWith("missing:") ? t("Open unresolved link…")
+          : isChinese() ? "阅读原文" : t("Open note");
+      read.append(action, " ");
       const arrow = create("span");
       arrow.textContent = "→";
       arrow.setAttribute("aria-hidden", "true");

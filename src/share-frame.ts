@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type { Create } from "./share";
 
 // Desktop Chromium exposes this API on window. Retain alpha while reading
@@ -10,7 +11,7 @@ export function starFrames(canvas: HTMLCanvasElement) {
     MediaStreamTrackProcessor?: Processor;
   }) | null;
   const Reader = owner?.MediaStreamTrackProcessor;
-  if (!Reader) throw new Error("当前窗口不支持星图取帧");
+  if (!Reader) throw new Error(t("This window cannot capture the graph"));
   const stream = canvas.captureStream(30);
   const track = stream.getVideoTracks()[0]!;
   try {
@@ -81,7 +82,7 @@ export async function captureFrame(
   try {
     return await new Promise<HTMLCanvasElement>((resolve, reject) => {
       success = () => resolve(image);
-      failure = () => reject(new Error("无法读取星图画面"));
+      failure = () => reject(new Error(t("Could not read the graph image")));
       abort = () => reject(new DOMException("Cancelled", "AbortError"));
       if (signal.aborted) return abort();
       signal.addEventListener("abort", abort, { once: true });

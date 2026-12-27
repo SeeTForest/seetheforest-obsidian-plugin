@@ -54,6 +54,8 @@ window.toggleTitles=show=>setTitleVisibility(document.getElementById("stage"),sh
 import {networkFixture} from './tests/fixtures/${demo ? "demo-network" : "network"}';
 // Obsidian provides owner-window element factories in desktop and popout views.
 window.createEl=tag=>document.createElement(tag);
+import {setLanguage} from './src/i18n';
+if (location.search === '?zh') setLanguage('zh');
 window.graph=networkFixture(); window.runtime=new AtlasRuntime(); await window.runtime.load();
 window.prepared=await window.runtime.prepare(window.graph,new AbortController().signal);
 window.mounted=window.runtime.mount(document.getElementById('stage'),window.graph,window.prepared,{},
@@ -76,7 +78,7 @@ const css =
   "\n" +
   (await readFile(path.join(root, "styles.css"), "utf8"));
 const html =
-  '<html lang="zh"><meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>html,body{margin:0;height:100%;background:#090d12}#stage{width:100%;height:100vh;border-radius:0}button{font:inherit}</style><div id="stage" class="stf-atlas-host"></div><script type="module" src="main.js"></script></html>';
+  '<html lang="en"><meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>html,body{margin:0;height:100%;background:#090d12}#stage{width:100%;height:100vh;border-radius:0}button{font:inherit}</style><div id="stage" class="stf-atlas-host"></div><script type="module" src="main.js"></script></html>';
 const server = createServer((req, res) => {
   const name = new URL(req.url, "http://localhost").pathname;
   const item = {
@@ -106,10 +108,31 @@ try {
   if (demo) {
     const { capture } = await import("./record-play.mjs");
     await capture(browser, `http://127.0.0.1:${server.address().port}/`, output);
-  } else await verifyInteractions();
+  } else {
+    await verifyChinese();
+    report.chineseControls = true;
+    await verifyInteractions();
+  }
 } finally {
   await browser.close();
   server.close();
+}
+
+async function verifyChinese() {
+  const page = await browser.newPage({ viewport: {width: 800, height: 650}, reducedMotion: "reduce" });
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/?zh`);
+    await page.waitForSelector('[data-physics-ready="true"]');
+    for (const name of ["黑洞吸星", "刺刺球", "分享星图"])
+      assert.ok(await page.getByRole("button", { name, exact: true }).isVisible());
+    await page.getByRole("button", { name: "分享星图" }).click();
+    const dialog = page.locator("dialog.stf-share");
+    await dialog.getByRole("button", { name: "社交名片" }).click();
+    await dialog.getByText("PNG · 1920 × 1080").waitFor();
+    assert.ok(await dialog.getByLabel("显示大节点标题").isChecked());
+    assert.ok(await dialog.getByText("上传头像").isVisible());
+    await dialog.getByText("关闭").click();
+  } finally { await page.close(); }
 }
 
 async function verifyInteractions() {
@@ -183,6 +206,7 @@ async function verifyInteractions() {
     });
     await page.mouse.click(point.x, point.y);
     await page.waitForSelector(".atlas-inspector");
+    assert.ok(await page.getByRole("link", {name: "Open note", exact: true}).isVisible());
     const assembly = page.locator(".atlas-assembly-controls");
     const trail = page.locator(".stf-network-trail");
     assert.ok(await assembly.isHidden());
@@ -217,7 +241,7 @@ async function verifyInteractions() {
     );
     await page.locator('[data-edge-visibility-mode="all"]').click();
     const share = page.locator("dialog.stf-share");
-    const shareButton = page.getByRole("button", { name: "分享星图" });
+    const shareButton = page.getByRole("button", { name: "Share graph" });
     const capture = async (name, filename) => {
       const result = page.waitForEvent("download");
       await share.getByRole("button", { name }).click();
@@ -227,11 +251,20 @@ async function verifyInteractions() {
     await shareButton.click();
     await share.getByText("PNG · 1500 × 1050").waitFor({timeout: 15000});
     assert.equal(await page.locator(".stf-share-render").count(), 0);
-    assert.equal(await share.getByRole("checkbox", {name:"添加标题与署名"}).isChecked(), false);
+    assert.equal(await share.getByRole("checkbox", {name:"Add title and byline"}).isChecked(), false);
+    const checkCopy = async () => {
+      // This dialog contains UI and blank fields only. Graph titles may be in any language.
+      const text = await share.evaluate(dialog => [dialog.innerText,
+        ...[...dialog.querySelectorAll("*")].flatMap(el =>
+          ["aria-label", "placeholder", "title"].map(name => el.getAttribute(name)))].join(" "));
+      assert.doesNotMatch(text, /\p{Script=Han}/u);
+      assert.ok(await share.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    };
+    await checkCopy();
     const photo = share.locator(".stf-share-stage canvas");
     const digest = () => photo.evaluate(c => c.toDataURL());
     const clean = await digest();
-    const lines = share.getByRole("checkbox", {name: "显示连线"});
+    const lines = share.getByRole("checkbox", {name: "Show links"});
     assert.ok(await lines.isChecked());
     await lines.uncheck();
     await share.getByText("PNG · 1500 × 1050").waitFor({timeout:15000});
@@ -245,37 +278,39 @@ async function verifyInteractions() {
     });
     const starsOnly = await ink();
     assert.ok(starsOnly > 0);
-    await capture("保存 PNG", viewport.width+"-no-lines");
+    await capture("Save PNG", viewport.width+"-no-lines");
     await lines.check();
     assert.ok(await digest() === clean && await ink() > starsOnly);
     assert.equal(await page.locator('[data-edge-visibility-mode="all"]').getAttribute("aria-pressed"), "true");
     // Exercise the real ClipboardItem payload without touching the system clipboard.
     assert.deepEqual(await page.evaluate(() => window.clipboardCalls), []);
-    await share.getByText("复制图片").click();
-    await share.getByText("图片已复制").waitFor({timeout:5000});
+    await share.getByText("Copy image").click();
+    await share.getByText("Image copied").waitFor({timeout:5000});
     assert.ok(await page.evaluate(() => window.testPNG > 0));
-    await share.getByText("复制体验链接").click();
-    await share.getByText("已复制公开星图链接").waitFor({timeout:5000});
+    await share.getByText("Copy demo link").click();
+    await share.getByText("Demo link copied").waitFor({timeout:5000});
     assert.equal(await page.evaluate(() => window.testLink), "https://perrinyong.com/");
     assert.deepEqual(await photo.evaluate(c => [...c.getContext("2d").getImageData(0,0,1,1).data]), [9,13,18,255]);
-    await share.getByText("添加标题与署名").click();
-    await share.getByPlaceholder("署名（可选）").fill("Atlas demo");
-    await share.getByText("节点与关系数").click();
-    await share.getByText("今天的日期").click();
+    await share.getByText("Add title and byline").click();
+    await share.getByPlaceholder("Byline (optional)").fill("Atlas demo");
+    await share.getByText("Node and link counts").click();
+    await share.getByText("Today’s date").click();
     assert.ok(await digest() !== clean);
     assert.doesNotMatch(await share.innerText(), /节点 14|健康|工程/);
     await page.screenshot({path:path.join(output,viewport.width+"-share.png")});
-    await capture("保存 PNG", viewport.width+"-card");
-    await share.getByText("添加标题与署名").click();
+    await capture("Save PNG", viewport.width+"-card");
+    await share.getByText("Add title and byline").click();
     assert.ok(await digest() === clean);
-    await share.getByRole("button", {name:"社交名片"}).click();
+    await share.getByRole("button", {name:"Profile card"}).click();
     await share.getByText("PNG · 1920 × 1080").waitFor();
     assert.equal(await lines.isChecked(), false);
-    const titles = share.getByRole("checkbox", {name:"显示大节点标题"});
+    await checkCopy();
+    await page.screenshot({path:path.join(output, viewport.width+"-profile-editor.png")});
+    const titles = share.getByRole("checkbox", {name:"Show key note titles"});
     assert.ok(await titles.isChecked());
-    await share.getByLabel("昵称").fill("River");
-    await share.getByLabel("关注领域").fill("Astronomy, Art, Code");
-    await share.getByLabel("主页或联系").fill("example.org");
+    await share.getByLabel("Display name").fill("River");
+    await share.getByLabel("Interests").fill("Astronomy, Art, Code");
+    await share.getByLabel("Contact").fill("example.org");
     const avatar = share.locator('input[type="file"]');
     const png = await page.evaluate(() => {
       const c = document.createElement("canvas");
@@ -286,7 +321,9 @@ async function verifyInteractions() {
       return c.toDataURL().split(",")[1];
     });
     await avatar.setInputFiles({name:"local.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
-    await share.getByText("更换头像").waitFor();
+    await share.getByText("Change photo").waitFor();
+    await checkCopy();
+    await page.screenshot({path:path.join(output, viewport.width+"-profile-photo.png")});
     const avatarPixel = () => photo.evaluate(c => [...c.getContext("2d").getImageData(343,371,1,1).data]);
     assert.deepEqual(await avatarPixel(), [51,102,255,255]);
     const crop = share.locator(".stf-avatar-picker canvas");
@@ -294,13 +331,13 @@ async function verifyInteractions() {
     await crop.press("ArrowRight");
     await crop.press("ArrowRight");
     assert.deepEqual(await avatarPixel(), [255,51,0,255]);
-    await share.getByLabel("头像缩放").press("ArrowRight");
+    await share.getByLabel("Photo zoom").press("ArrowRight");
     const withLabels = await digest();
     await titles.uncheck();
     assert.ok(await digest() !== withLabels);
     await titles.check();
     await share.locator("summary").click();
-    const first = share.getByLabel("名片标题 1");
+    const first = share.getByLabel("Card title 1");
     const original = await first.inputValue();
     await first.fill("Edited");
     assert.ok(await digest() !== withLabels);
@@ -313,25 +350,25 @@ async function verifyInteractions() {
     await share.getByRole("alert").waitFor();
     assert.ok(await digest() === withLabels);
     await page.screenshot({path:path.join(output, viewport.width+"-social.png")});
-    await capture("保存 PNG", viewport.width+"-social-landscape");
-    await share.getByText("竖版 3∶4").click();
+    await capture("Save PNG", viewport.width+"-social-landscape");
+    await share.getByText("Portrait 3∶4").click();
     await share.getByText("PNG · 1500 × 2000").waitFor();
     const tall = await digest();
     await lines.check();
     assert.ok(await digest() !== tall);
-    await capture("保存 PNG", viewport.width+"-social-portrait");
-    await share.getByText("移除",{exact:true}).click();
-    await share.getByText("上传头像").waitFor();
-    await share.getByRole("button", {name:"星图",exact:true}).click();
+    await capture("Save PNG", viewport.width+"-social-portrait");
+    await share.getByText("Remove",{exact:true}).click();
+    await share.getByText("Add photo").waitFor();
+    await share.getByRole("button", {name:"Graph",exact:true}).click();
     assert.ok(await digest() === clean);
     assert.ok(await lines.isChecked());
     await page.keyboard.press("Escape");
     await share.waitFor({state:"detached"});
     await shareButton.click();
-    await share.getByRole("button", {name:"社交名片"}).click();
-    assert.equal(await share.getByLabel("昵称").inputValue(), "");
-    assert.ok(await share.getByText("上传头像").isVisible());
-    await share.getByText("关闭").click();
+    await share.getByRole("button", {name:"Profile card"}).click();
+    assert.equal(await share.getByLabel("Display name").inputValue(), "");
+    assert.ok(await share.getByText("Add photo").isVisible());
+    await share.getByRole("button", { name: "Close", exact: true }).click();
     assert.equal(await page.locator("canvas").count(), 1);
     await page.locator('[data-physics-node="note:14"]').focus();
     await page.keyboard.press("Enter");
@@ -392,11 +429,11 @@ async function verifyInteractions() {
     await page.mouse.move(40, viewport.height / 2);
     await page.mouse.wheel(0, -160);
     await page.waitForTimeout(300);
-    await page.getByRole("button", { name: "观看生成", exact: true }).click();
+    await page.getByRole("button", { name: "Watch formation", exact: true }).click();
     await page.waitForFunction(() =>
       document.querySelector('[data-assembly-state="playing"]'),
     );
-    await page.getByRole("button", { name: "停止生成", exact: true }).click();
+    await page.getByRole("button", { name: "Stop formation", exact: true }).click();
     assert.deepEqual(await page.evaluate(() => window.cspViolations), []);
     await page.reload();
     await page.waitForSelector('[data-physics-ready="true"]');
@@ -435,24 +472,24 @@ async function verifyInteractions() {
         return start.apply(this, args);
       };
     });
-    await click("黑洞吸星");
+    await click("Black Hole");
     await page.waitForSelector('[data-play-mode="black-hole"]');
-    await dock.getByRole("button", {name:"关闭音效"}).waitFor();
+    await dock.getByRole("button", {name:"Mute"}).waitFor();
     assert.ok(await page.evaluate(() => window.playNotes > 0));
-    await click("星海潮汐");
-    await click("绒音钢琴");
-    await click("暖木水滴");
-    assert.equal(await dock.locator(".stf-voices [aria-pressed=true]").textContent(), "暖木水滴");
-    await click("关闭音效");
+    await click("Tides");
+    await click("Soft piano");
+    await click("Wood drops");
+    assert.equal(await dock.locator(".stf-voices [aria-pressed=true]").textContent(), "Wood drops");
+    await click("Mute");
     assert.ok(await dock.locator(".stf-voices").isHidden());
-    await click("开启音效");
-    await click("录制 8 秒");
-    await dock.getByRole("button", { name: /取消录制/ }).click();
-    await click("录制 8 秒");
+    await click("Enable sound");
+    await click("Record 8s");
+    await dock.getByRole("button", { name: /Cancel recording/ }).click();
+    await click("Record 8s");
     await sweep();
     const metric = dock.locator(".stf-play-metric");
     await page.waitForFunction(() => document.querySelector(".stf-play-metric")?.title.includes("%"));
-    assert.match(await metric.textContent(), /^质量 [1-9]/);
+    assert.match(await metric.textContent(), /^Mass [1-9]/);
     assert.ok(await page.locator(".stf-play-recent").isVisible());
     assert.ok(await page.evaluate(() => window.playNotes > 4));
     const mass = await metric.textContent();
@@ -462,8 +499,8 @@ async function verifyInteractions() {
       await share.locator("video").waitFor({timeout: 16000});
       await page.waitForFunction(() => document.querySelector("dialog video")?.readyState >= 2);
       assert.ok(await share.locator("video").evaluate(v => v.videoWidth > 0 && v.videoHeight > 0));
-      assert.doesNotMatch(await share.innerText(), /首星|节点 \d|健康|工程/);
-      await capture("保存短片", viewport.width+"-"+name);
+      assert.doesNotMatch(await share.innerText(), /First star|节点 \d|健康|工程/);
+      await capture("Save clip", viewport.width+"-"+name);
       await page.keyboard.press("Escape");
       await share.waitFor({state:"detached"});
     };
@@ -471,9 +508,9 @@ async function verifyInteractions() {
     await page.evaluate(() => document.getElementById("stage").dataset.showTitles = "false");
     assert.ok(await page.locator(".stf-play-recent").isHidden());
     await page.evaluate(() => document.getElementById("stage").dataset.showTitles = "true");
-    await click("刺刺球");
+    await click("Urchin");
     await page.waitForSelector('[data-play-mode="urchin"]');
-    await click("录制 8 秒");
+    await click("Record 8s");
     assert.ok(await dock.locator(".stf-play-star").isHidden());
     await page.evaluate(() => {
       const bar = document.querySelector(".stf-play progress");
@@ -503,15 +540,15 @@ async function verifyInteractions() {
       return bar?.dataset.ready === "true" && bar.value === bar.max;
     }, undefined, { timeout: 6500 });
     const capacity = await reserve.evaluate(el => el.max);
-    await dock.getByRole("button", { name: /本轮笔记/ }).click();
+    await dock.getByRole("button", { name: /Round notes/ }).click();
     assert.ok(await dock.locator(".stf-play-history button:visible").count() >= 2);
-    await click("恢复星星");
+    await click("Restore stars");
     assert.ok(await dock.locator(".stf-play-history").isHidden());
     await page.waitForTimeout(350);
     assert.ok(await dock.locator(".stf-play-star").isHidden());
     await sweep();
     const discovery = dock.locator(".stf-play-star");
-    const discoveredTitle = (await discovery.textContent()).replace("首星 · ", "");
+    const discoveredTitle = (await discovery.textContent()).replace("First star · ", "");
     await discovery.click();
     await page.waitForSelector(".atlas-inspector");
     assert.equal(await page.locator(".atlas-inspector h3").textContent(), discoveredTitle);
@@ -520,13 +557,13 @@ async function verifyInteractions() {
     await page.locator(".atlas-inspector__primary").click();
     assert.ok((await page.evaluate(() => window.opened.id)).startsWith("note:"));
     await page.locator(".atlas-inspector__close").click();
-    await click("黑洞吸星");
+    await click("Black Hole");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
-    await click("刺刺球");
-    await click("探索知识");
+    await click("Urchin");
+    await click("Explore");
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
-    await click("刺刺球");
+    await click("Urchin");
     await page.evaluate(() => window.mounted.update(window.graph, window.prepared.seed, {}));
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
     // Force both rejected and stalled audio starts. Only the test double is changed.
@@ -538,14 +575,14 @@ async function verifyInteractions() {
         resume() { return Promise.reject(new Error("blocked")); }
       };
     });
-    const prompt = page.getByRole("dialog", {name:"开启游戏音效"});
-    await click("刺刺球");
+    const prompt = page.getByRole("dialog", {name:"Enable game sound"});
+    await click("Urchin");
     await prompt.waitFor({timeout:4000});
     await page.screenshot({path:path.join(output,viewport.width+"-sound-prompt.png")});
     await page.evaluate(() => { window.AudioContext = window.realAudio; });
-    await prompt.getByRole("button", {name:"开启音效"}).click();
-    await dock.getByRole("button", {name:"关闭音效"}).waitFor();
-    await click("探索知识");
+    await prompt.getByRole("button", {name:"Enable sound"}).click();
+    await dock.getByRole("button", {name:"Mute"}).waitFor();
+    await click("Explore");
     await page.evaluate(() => {
       window.AudioContext = class {
         state = "suspended";
@@ -553,14 +590,14 @@ async function verifyInteractions() {
         resume() { return new Promise(() => {}); }
       };
     });
-    await click("黑洞吸星");
+    await click("Black Hole");
     await prompt.waitFor({timeout:4000});
-    await prompt.getByRole("button", {name:"静音游玩"}).click();
+    await prompt.getByRole("button", {name:"Play muted"}).click();
     await page.evaluate(() => { window.AudioContext = window.realAudio; });
-    await click("刺刺球");
-    assert.ok(await dock.getByRole("button", {name:"开启音效"}).isVisible());
+    await click("Urchin");
+    assert.ok(await dock.getByRole("button", {name:"Enable sound"}).isVisible());
     assert.ok(await prompt.isHidden());
-    await click("探索知识");
+    await click("Explore");
     await page.evaluate(() => {
       window.mounted.dispose();
       window.runtime.dispose();
@@ -574,7 +611,7 @@ async function verifyInteractions() {
       viewport,
       layoutExact: true,
       staticShaderCsp: true, titleFocusAndGeometry: true, previewAndInspector: true,
-      independentShareEdges: true, autoSound: true, soundRetryAndMute: true,
+      englishControls: true, independentShareEdges: true, autoSound: true, soundRetryAndMute: true,
       sharePng: true, socialCard: true, avatarCrop: true, editableHighlights: true,
       blackHoleClip: true, urchinClip: true,
       hover: true,

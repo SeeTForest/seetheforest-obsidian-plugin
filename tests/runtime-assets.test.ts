@@ -48,7 +48,7 @@ test("partial resource creation failure revokes previously allocated URLs", (t) 
   assert.deepEqual(revoked, ["blob:test-1"]);
   assert.throws(
     () => createRuntimeAssetUrls({ ...encoded, worker: "" }),
-    /缺少内嵌/,
+    /assets are missing/,
   );
   assert.equal(created, 1);
 });

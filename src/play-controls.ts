@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import type {
   NetworkPlayMode,
   NetworkPlayEvent,
@@ -5,7 +6,7 @@ import type {
   NetworkNode,
 } from "@seetheforest/atlas";
 
-import { PlaySound, voices } from "./play-sound";
+import { PlaySound } from "./play-sound";
 
 type Create = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -28,7 +29,7 @@ export function createPlayControls(
   const bar = create("div");
   bar.className = "stf-play";
   bar.setAttribute("role", "group");
-  bar.setAttribute("aria-label", "星图小游戏");
+  bar.setAttribute("aria-label", t("Graph games"));
   const row = create("div");
   const info = create("div");
   info.className = "stf-round";
@@ -50,7 +51,7 @@ export function createPlayControls(
   const metric = create("span");
   metric.className = "stf-play-metric";
   const energy = create("progress");
-  energy.setAttribute("aria-label", "刺刺球能量");
+  energy.setAttribute("aria-label", t("Urchin energy"));
   const feedback = create("span");
   feedback.className = "stf-play-feedback";
   const collected = new Map<string, NetworkNode>();
@@ -76,9 +77,9 @@ export function createPlayControls(
     timer = owner?.setTimeout(showLatest, 1050);
   }
   let canChord = false;
-  const black = button("黑洞吸星", () => switchTo("black-hole"));
-  const bubbles = button("刺刺球", () => switchTo("urchin"));
-  const restore = button("恢复星星", () => {
+  const black = button(t("Black Hole"), () => switchTo("black-hole"));
+  const bubbles = button(t("Urchin"), () => switchTo("urchin"));
+  const restore = button(t("Restore stars"), () => {
     reset();
     actions.restore();
   });
@@ -86,7 +87,7 @@ export function createPlayControls(
   let starting: AudioContext | undefined;
   let audioTimer: number | undefined;
   let prompt: HTMLDialogElement | undefined;
-  const sound = button("开启音效", () => {
+  const sound = button(t("Enable sound"), () => {
     userMuted = Boolean(audio || starting);
     if (userMuted) mute();
     else enableSound();
@@ -95,25 +96,25 @@ export function createPlayControls(
     if (prompt || !mode || userMuted) return;
     const dialog = prompt = create("dialog");
     dialog.className = "stf-share stf-sound-prompt";
-    dialog.setAttribute("aria-label", "开启游戏音效");
+    dialog.setAttribute("aria-label", t("Enable game sound"));
     const heading = create("strong");
-    heading.textContent = "开启游戏音效";
+    heading.textContent = t("Enable game sound");
     const message = create("p");
     message.textContent = retried
-      ? "音效仍未启动。请检查播放设备，或先静音游玩，稍后再试。"
-      : "游戏音效未能自动开启。点击开启音效，听听星星碰撞的声音。";
+      ? t("Sound is still unavailable. Check your audio output or play muted and try again later.")
+      : t("Sound could not start automatically. Select Enable sound to hear the stars.");
     const footer = create("footer");
     const skip = () => {
       userMuted = true;
       mute();
     };
-    const retry = button("开启音效", () => {
+    const retry = button(t("Enable sound"), () => {
       dismissPrompt();
       enableSound(true);
     });
     retry.className = "stf-share-save";
     retry.autofocus = true;
-    footer.append(button("静音游玩", skip), retry);
+    footer.append(button(t("Play muted"), skip), retry);
     dialog.append(heading, message, footer);
     dialog.addEventListener("cancel", skip);
     dialog.addEventListener("keydown", event => event.stopPropagation());
@@ -142,49 +143,50 @@ export function createPlayControls(
         starting = undefined;
         audio = new PlaySound(context);
         try { audio.preview(voice); } catch { return fail(); }
-        sound.textContent = "关闭音效";
+        sound.textContent = t("Mute");
         sound.setAttribute("aria-pressed", "true");
         record.disabled = false;
         preset.hidden = false;
       };
       if (context.state === "running") return ready();
       record.disabled = true;
-      sound.textContent = "正在开启音效…";
+      sound.textContent = t("Starting sound…");
       // A blocked resume may never settle. Ignore callbacks from a previous game.
       audioTimer = owner.setTimeout(ready, 1500);
       void context.resume().then(ready, ready);
     } catch { fail(); }
   }
   let cancelRecording: (() => void) | undefined;
-  const record = button("录制 8 秒", () => {
+  const record = button(t("Record 8s"), () => {
     if (cancelRecording) return stopRecording();
     if (!actions.record) return;
     feedback.textContent = "";
     sound.disabled = true;
     record.setAttribute("aria-pressed", "true");
-    record.textContent = "取消录制";
+    record.textContent = t("Cancel recording");
     cancelRecording = actions.record(audio,
-      seconds => { record.textContent = "取消录制 · " + seconds + "s"; },
+      seconds => { record.textContent = t("Cancel recording · ") + seconds + "s"; },
       success => {
         cancelRecording = undefined;
         stopRecording();
-        if (!success) feedback.textContent = "录制失败，请检查窗口是否可见及视频编码支持。";
+        if (!success) feedback.textContent = t("Recording failed. Keep the window visible and check video codec support.");
       });
   });
-  record.title = "只录制星图。录制前开启音效可保留游戏原声。";
+  record.title = t("Record only the graph. Enable sound first to include game audio.");
   function stopRecording() {
     cancelRecording?.();
     cancelRecording = undefined;
     sound.disabled = false;
-    record.textContent = "录制 8 秒";
+    record.textContent = t("Record 8s");
     record.setAttribute("aria-pressed", "false");
   }
   const preset = create("div");
   preset.className = "stf-voices";
   preset.setAttribute("role", "group");
-  preset.setAttribute("aria-label", "音乐风格");
+  preset.setAttribute("aria-label", t("Sound style"));
   const voiceLabel = create("span");
-  voiceLabel.textContent = "音乐风格";
+  voiceLabel.textContent = t("Sound style");
+  const voices = [t("Tides"), t("Soft piano"), t("Wood drops")];
   const choices = voices.map((name, index) => {
     const choice = button(name, () => {
       voice = index;
@@ -196,10 +198,10 @@ export function createPlayControls(
   });
   preset.append(voiceLabel, ...choices);
   sound.setAttribute("aria-pressed", "false");
-  const exit = button("探索知识", () => leave());
-  exit.title = "退出玩法，恢复星星并浏览笔记";
-  black.title = "从小星星开始吸收，质量越大，能吸引的星星越大";
-  bubbles.title = "划过星星，能量耗尽后停一下再继续";
+  const exit = button(t("Explore"), () => leave());
+  exit.title = t("Leave the game, restore stars and explore notes");
+  black.title = t("Start small. As the black hole grows, it can pull in larger stars.");
+  bubbles.title = t("Sweep across stars. Pause to recharge when your energy runs out.");
   for (const [item, glyph] of [
     [black, "hole"], [bubbles, "urchin"], [exit, "explore"],
     [sound, "sound"], [restore, "restore"],
@@ -216,7 +218,7 @@ export function createPlayControls(
   history.className = "stf-play-history";
   let shown = 0;
   let notes: NetworkNode[] = [];
-  const more = button("显示更多", appendNotes);
+  const more = button(t("Show more"), appendNotes);
   function appendNotes() {
     for (const note of notes.slice(shown, shown + 25)) {
       const item = button(note.label, () => discover(note.id));
@@ -235,7 +237,7 @@ export function createPlayControls(
     notes = open ? [...collected.values()].reverse() : [];
     if (open) appendNotes();
   }
-  const list = button("本轮笔记", () => showHistory(Boolean(history.hidden)));
+  const list = button(t("Round notes"), () => showHistory(Boolean(history.hidden)));
   row.append(black, bubbles, exit, sound);
   info.append(score, metric, energy, feedback, chord, star, list, restore, record);
   bar.append(row, preset, info, history);
@@ -252,7 +254,7 @@ export function createPlayControls(
     audio = undefined;
     preset.hidden = true;
     sound.setAttribute("aria-pressed", "false");
-    sound.textContent = "开启音效";
+    sound.textContent = t("Enable sound");
   }
   function clearTitles() {
     if (timer !== undefined) owner?.clearTimeout(timer);
@@ -273,7 +275,7 @@ export function createPlayControls(
     finished = false;
     metric.title = "";
     energy.value = 0;
-    metric.textContent = mode === "black-hole" ? "质量 0" : "";
+    metric.textContent = mode === "black-hole" ? t("Mass 0") : "";
     feedback.textContent = "";
     energy.hidden = true;
     star.textContent = "";
@@ -282,7 +284,7 @@ export function createPlayControls(
     chord.title = "";
     restore.disabled = true;
     score.textContent =
-      mode === "black-hole" ? "移动鼠标吸引星星" : "划过星星，耗尽后充能";
+      mode === "black-hole" ? t("Move to attract stars") : t("Sweep to pop. Pause to recharge.");
   }
   function switchTo(next?: NetworkPlayMode) {
     if (mode && next === mode) return;
@@ -320,7 +322,7 @@ export function createPlayControls(
     }
     if ((mode === "urchin") !== (e.kind === "pop")) return;
     score.textContent =
-      (e.remaining ? (mode === "urchin" ? "已戳破 " : "已吸入 ") : "已完成 ") +
+      (e.remaining ? (mode === "urchin" ? t("Popped ") : t("Absorbed ")) : t("Collected ")) +
       (e.total - e.remaining) +
       " / " +
       e.total;
@@ -328,11 +330,11 @@ export function createPlayControls(
     finished = !e.remaining;
     if (mode === "black-hole") {
       metric.textContent =
-        "质量 " + (e.mass ?? e.total - e.remaining).toLocaleString("en-US");
+        t("Mass ") + (e.mass ?? e.total - e.remaining).toLocaleString("en-US");
       if (e.growth !== undefined)
-        metric.title = "黑洞成长 " + Math.round(e.growth * 100) + "%";
+        metric.title = t("Growth ") + Math.round(e.growth * 100) + "%";
     }
-    if (finished) feedback.textContent = "全部收集";
+    if (finished) feedback.textContent = t("All stars collected");
     let completed = false;
     for (const id of e.ids) {
       const node = actions.node(id);
@@ -344,7 +346,7 @@ export function createPlayControls(
       }
       if (!first) {
         first = node;
-        star.textContent = "首星 · " + node.label;
+        star.textContent = t("First star · ") + node.label;
         star.hidden = false;
       }
       if (
@@ -358,14 +360,14 @@ export function createPlayControls(
         if (groups.size !== before) {
           completed = groups.size === 3;
           chord.textContent = completed
-            ? "三领域和弦"
-            : "领域 " + groups.size + "/3";
+            ? t("Three-group chord")
+            : t("Groups ") + groups.size + "/3";
           chord.title = [...groups].join(" · ");
         }
       }
     }
     list.hidden = collected.size < 2;
-    list.textContent = "本轮笔记 " + collected.size;
+    list.textContent = t("Round notes ") + collected.size;
     // Keep the open list stable while the last captures finish. Reopen to refresh.
     audio?.hit(e, completed, voice);
   }
@@ -380,25 +382,25 @@ export function createPlayControls(
         const hint = !value.active
           ? ""
           : (value.contactRadius ?? 0) > (value.maxCaptureRadius ?? Infinity)
-            ? "先吸收小星"
+            ? t("Start with small stars")
             : (value.digestion ?? 0) > 0
-              ? "消化中"
+              ? t("Digesting")
               : value.intensity > 0.08
-                ? "牵引中"
+                ? t("Pulling")
                 : "";
         if (feedback.textContent !== hint) feedback.textContent = hint;
       } else if (value.energy !== undefined && value.energyCapacity) {
         const ready = value.energyReady ?? value.energy >= 1;
         const charge = Math.floor(value.energy);
         const label =
-          (ready ? "能量 " : "充能中 ") + charge + "/" + value.energyCapacity;
+          (ready ? t("Energy ") : t("Charging ")) + charge + "/" + value.energyCapacity;
         if (metric.textContent === label) return;
         metric.textContent = label;
         energy.hidden = false;
         energy.max = value.energyCapacity;
         energy.value = charge;
         energy.title =
-          "能量耗尽后收刺，恢复一半重新展开。戳得越多，能量上限越高。";
+          t("Spikes return at half charge. Pop more stars to increase energy capacity.");
         energy.setAttribute("aria-valuetext", label);
         energy.setAttribute("data-ready", String(ready));
       }

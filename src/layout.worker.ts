@@ -4,6 +4,6 @@ self.onmessage = (event: MessageEvent<NetworkData>) => {
   try {
     self.postMessage({ seed: prepareNetworkLayout(event.data) });
   } catch {
-    self.postMessage({ error: "Atlas 布局准备失败，请重试。" });
+    self.postMessage({ error: true });
   }
 };

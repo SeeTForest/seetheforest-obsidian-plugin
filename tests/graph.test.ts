@@ -179,10 +179,10 @@ test("search handles Chinese paths, quotes, nested tags, negation, OR and proper
   ])
     assert.equal(compileSearch(query)(file), true, query);
   assert.equal(compileSearch("-path:中文")(file), false);
-  assert.throws(() => compileSearch("line:磁力"), /暂不支持/);
-  assert.throws(() => compileSearch("(path:中文"), /括号/);
-  assert.throws(() => compileSearch('"unclosed'), /引号/);
-  assert.throws(() => compileSearch("OR"), /缺少/);
+  assert.throws(() => compileSearch("line:磁力"), /Unsupported/);
+  assert.throws(() => compileSearch("(path:中文"), /parentheses/);
+  assert.throws(() => compileSearch('"unclosed'), /quote/);
+  assert.throws(() => compileSearch("OR"), /Missing/);
 });
 test("settings survive invalid data with finite bounded defaults", () => {
   assert.deepEqual(normalizeSettings(null), DEFAULTS);

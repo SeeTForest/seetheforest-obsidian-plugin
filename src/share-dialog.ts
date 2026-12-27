@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { captureFrame } from "./share-frame";
 import { cardDetail, paintShare, type Create, type ShareSource } from "./share";
 import { socialEditor } from "./social-editor";
@@ -20,55 +21,55 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
     return el;
   };
   const movie = "type" in source;
-  const title = movie ? "预览游戏短片" : "分享星图";
+  const title = movie ? t("Preview clip") : t("Share graph");
   dialog.setAttribute("aria-label", title);
   const header = create("header");
-  const closeButton = button("关闭", close);
+  const closeButton = button(t("Close"), close);
   header.append(element("strong", title), closeButton);
   const stage = create("div");
   stage.className = "stf-share-stage";
-  const status = element("p", "正在绘制完整星图…");
+  const status = element("p", t("Drawing the full graph…"));
   status.setAttribute("role", "status");
   const image = create("canvas");
   // This canvas is repeatedly exported to PNG. Keep redraws on the same CPU
   // backing store so switching previews cannot change antialiasing mid-edit.
   if (!movie) image.getContext("2d", { willReadFrequently: true });
-  image.setAttribute("aria-label", "导出图片预览");
+  image.setAttribute("aria-label", t("Image preview"));
   const video = create("video");
   video.controls = true;
   video.playsInline = true;
   const controls = create("div");
   const footer = create("footer");
-  const note = element("p", "仅在本机生成，保留网络结构和配色。笔记标题、路径和阅读卡均不入画。分享前请检查预览。");
-  const save = button(movie ? "保存短片" : "保存 PNG", () => {
+  const note = element("p", t("Created locally with graph structure and colors. Note titles, paths and panels are hidden. Check the preview before sharing."));
+  const save = button(movie ? t("Save clip") : t("Save PNG"), () => {
     if (movie) download(source);
     else image.toBlob(blob => {
       if (blob) download(blob);
-      else status.textContent = "生成图片失败，请重试。";
+      else status.textContent = t("Could not create the image. Try again.");
     }, "image/png");
   });
   save.className = "stf-share-save";
   save.disabled = true;
-  const copy = button("复制图片", () => {
+  const copy = button(t("Copy image"), () => {
     try {
       if (!owner.navigator.clipboard?.write || !owner.ClipboardItem) return copyError();
       const png = new Promise<Blob>((resolve, reject) =>
         image.toBlob(blob => blob ? resolve(blob) : reject(new Error()), "image/png"));
       void owner.navigator.clipboard.write([new owner.ClipboardItem({ "image/png": png })])
-        .then(() => { status.textContent = "图片已复制"; }, copyError);
+        .then(() => { status.textContent = t("Image copied"); }, copyError);
     } catch { copyError(); }
   });
-  function copyError() { status.textContent = "无法复制，请使用保存按钮。"; }
+  function copyError() { status.textContent = t("Could not copy. Save the image instead."); }
   copy.disabled = true;
-  const link = button("复制体验链接", () => {
+  const link = button(t("Copy demo link"), () => {
     try {
       void owner.navigator.clipboard.writeText("https://perrinyong.com/")
-        .then(() => { status.textContent = "已复制公开星图链接"; }, () => {
-          status.textContent = "体验地址 https://perrinyong.com/";
+        .then(() => { status.textContent = t("Demo link copied"); }, () => {
+          status.textContent = t("Demo at https://perrinyong.com/");
         });
-    } catch { status.textContent = "体验地址 https://perrinyong.com/"; }
+    } catch { status.textContent = t("Demo at https://perrinyong.com/"); }
   });
-  link.title = "公开博客 perrinyong.com，不包含你的星图";
+  link.title = t("Link to the public demo at perrinyong.com. Your graph stays private.");
   footer.append(link);
   if (!movie) footer.append(copy);
   footer.append(save);
@@ -85,7 +86,7 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
     a.click();
     a.remove();
     owner.setTimeout(() => owner.URL.revokeObjectURL(url), 1500);
-    status.textContent = "已请求保存，请检查下载位置。";
+    status.textContent = t("Save requested. Check your downloads.");
   }
   function close() {
     if (cancel.signal.aborted) return;
@@ -109,16 +110,16 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
     video.src = videoUrl;
     stage.append(video);
     save.disabled = false;
-    status.textContent = "游戏实录 · " + source.type.split("/")[1]?.toUpperCase();
+    status.textContent = t("Game clip · ") + source.type.split("/")[1]?.toUpperCase();
   } else {
     const today = new Date();
     const originalNote = note.textContent;
     const modes = create("div");
     modes.className = "stf-share-options";
     modes.setAttribute("role", "group");
-    modes.setAttribute("aria-label", "分享样式");
-    const graphMode = button("星图", () => switchMode(false));
-    const socialMode = button("社交名片", () => switchMode(true));
+    modes.setAttribute("aria-label", t("Share format"));
+    const graphMode = button(t("Graph"), () => switchMode(false));
+    const socialMode = button(t("Profile card"), () => switchMode(true));
     modes.append(graphMode, socialMode);
     header.insertBefore(modes, closeButton);
     const layout = create("div");
@@ -147,13 +148,13 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
       controls.append(wrap);
       return field;
     };
-    const lines = input("显示连线");
+    const lines = input(t("Show links"));
     lines.checked = source.edgesVisible;
-    const card = input("添加标题与署名");
-    const headline = input("我的知识星图", "text");
-    const signature = input("署名（可选）", "text");
-    const counts = input("节点与关系数");
-    const date = input("今天的日期");
+    const card = input(t("Add title and byline"));
+    const headline = input(t("My knowledge graph"), "text");
+    const signature = input(t("Byline (optional)"), "text");
+    const counts = input(t("Node and link counts"));
+    const date = input(t("Today’s date"));
     function switchMode(next: boolean) {
       if (movie || social === next) return;
       if (social) socialLines = lines.checked;
@@ -171,9 +172,9 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
       graphMode.setAttribute("aria-pressed", String(!social));
       socialMode.setAttribute("aria-pressed", String(social));
       note.textContent = social
-        ? "名片会包含预览中的头像、笔记标题和填写的信息。请检查后再分享。头像仅本次使用，不上传。"
+        ? t("Check your photo, note titles and details before sharing. The photo stays on this device until you close this preview.")
         : originalNote;
-      image.setAttribute("aria-label", social ? "社交名片预览" : "导出图片预览");
+      image.setAttribute("aria-label", social ? t("Profile card preview") : t("Image preview"));
     }
     let surface: HTMLCanvasElement | undefined;
     const frames = new Map<boolean, HTMLCanvasElement>();
@@ -193,7 +194,7 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
       if (social && editor) {
         if (editor.busy) {
           save.disabled = copy.disabled = true;
-          status.textContent = "正在读取头像…";
+          status.textContent = t("Loading photo…");
           return;
         }
         const scale = scales.get(surface) ?? cardScale(surface);
@@ -212,7 +213,7 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
       if (surface) return refresh();
       image.hidden = true;
       save.disabled = copy.disabled = true;
-      status.textContent = "正在绘制完整星图…";
+      status.textContent = t("Drawing the full graph…");
       const task = pending = new AbortController();
       void captureFrame(dialog, create, node => source.mount(node, visible), task.signal)
         .then(result => {
@@ -223,7 +224,7 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
           refresh();
         }).catch(() => {
           if (!task.signal.aborted)
-            status.textContent = "未取得有效星图。请保持窗口可见，关闭预览后重试。";
+            status.textContent = t("Could not capture the graph. Keep the window visible, close the preview and try again.");
         });
     }
     updateOptions();

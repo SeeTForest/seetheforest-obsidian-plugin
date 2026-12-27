@@ -28,8 +28,8 @@ export async function capture(browser, url, output) {
   const nearest = (x,y) => targets.reduce((a,b) =>
     Math.hypot(a.x-x,a.y-y) < Math.hypot(b.x-x,b.y-y) ? a:b);
   for (const [mode, points] of [
-    ["黑洞吸星", [[320,280],[385,380],[525,320],[580,230]]],
-    ["刺刺球", [[595,280],[370,335],[470,430],[540,215],[300,315]]],
+    ["Black Hole", [[320,280],[385,380],[525,320],[580,230]]],
+    ["Urchin", [[595,280],[370,335],[470,430],[540,215],[300,315]]],
   ]) {
     await click(mode);
     let a = nearest(...points[0]);
@@ -45,8 +45,8 @@ export async function capture(browser, url, output) {
     console.log(mode, await dock.innerText(), i);
     assert.ok(await dock.locator(".stf-play-star").isVisible());
   }
-  await click("恢复星星");
-  await click("探索知识");
+  await click("Restore stars");
+  await click("Explore");
   await page.close();
   console.log(frames);
 }

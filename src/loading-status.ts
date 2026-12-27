@@ -1,23 +1,25 @@
+import { t, graphCounts, isChinese } from "./i18n";
 type Phase = "checking" | "layout" | "display";
 
 export function loadingMessage(phase: Phase, seconds: number) {
+  const elapsed = Math.max(0, Math.floor(seconds));
   const titles = {
-    checking: "正在核对本机布局缓存",
-    layout: "正在计算完整星图布局",
-    display: "正在初始化星图显示",
+    checking: t("Checking the layout cache"),
+    layout: t("Calculating the graph layout"),
+    display: t("Starting the graph"),
   };
   const hints = {
-    checking: "正在比对全部节点、关系和引擎版本。完全一致时会直接复用上次的布局。",
+    checking: t("Checking every node, link and engine version. Atlas reuses the last layout only if everything matches."),
     layout: seconds >= 15
-      ? "仍在等待布局结果。大图需要多轮计算才能排布全部节点，重新读取会从头开始。"
-      : "正在本机根据全部连接排布节点、计算间距。数千个节点可能需要十几秒或更久。",
-    display: "布局已就绪，正在启动物理引擎并绘制首帧。",
+      ? t("Large graphs need several passes to place every node. Reloading starts the calculation over.")
+      : t("Atlas is placing all nodes and spacing them using your links. Thousands of nodes can take tens of seconds."),
+    display: t("The layout is ready. Starting the physics engine and drawing the first frame."),
   };
   return {
     title: titles[phase],
-    elapsed: `已等待 ${Math.max(0, Math.floor(seconds))} 秒`,
+    elapsed: isChinese() ? `已等待 ${elapsed} 秒` : `${elapsed}s elapsed`,
     hint: seconds >= 60
-      ? "尚未收到就绪信号。可以继续等待，或点击顶部“重新读取”从头计算。"
+      ? t("Still waiting for the graph. Keep waiting or select Reload to start over.")
       : hints[phase],
   };
 }
@@ -51,7 +53,7 @@ export class LoadingStatus {
     this.panel.hidden = false;
     this.panel.setAttribute("data-updating", String(updating));
     this.frame.setAttribute("aria-busy", "true");
-    this.counts.setText(`${nodes} 个节点 · ${edges} 条关系`);
+    this.counts.setText(graphCounts(nodes, edges));
     this.setPhase("layout");
     this.tick();
   }
@@ -75,8 +77,8 @@ export class LoadingStatus {
   fail(message: string): void {
     this.stop();
     this.panel.hidden = false;
-    this.title.setText("星图加载未完成");
-    this.hint.setText(`${message} 可点击顶部“重新读取”重试。`);
+    this.title.setText(t("Graph did not load"));
+    this.hint.setText(message + " " + t("Select Reload to try again."));
     this.status.setText(message);
   }
   stop(): void {

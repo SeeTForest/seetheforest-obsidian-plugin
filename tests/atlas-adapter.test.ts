@@ -56,7 +56,7 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
       worker.onmessage({ data: { seed: [] } });
       assert.deepEqual(await preparing, { seed: [] });
     } else {
-      const rejected = assert.rejects(preparing, finish === "abort" ? /Cancelled/ : finish === "timeout" ? /超时/ : /线程不可用/);
+      const rejected = assert.rejects(preparing, finish === "abort" ? /Cancelled/ : finish === "timeout" ? /timed out/ : /worker is unavailable/);
       if (finish === "abort") controller.abort();
       else if (finish === "timeout") timers.get(41)!();
       else worker.onerror();

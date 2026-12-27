@@ -43,7 +43,7 @@ test("the annual snapshot uses local date and current scope, with no automatic a
   const card = { title: "", signature: "署名", counts: false, date: false };
   assert.equal(cardDetail(source, card, today), "");
   assert.equal(cardDetail(source, { ...card, counts: true, date: true }, today),
-    "2026.01.02   /   51 个节点   /   39 条关系");
+    "2026.01.02   /   51 nodes   /   39 links");
   const text: string[] = [];
   const canvas = { getContext: () => ({
     fillRect() {}, drawImage() {}, fillText(value: string) { text.push(value); },
@@ -51,5 +51,5 @@ test("the annual snapshot uses local date and current scope, with no automatic a
   paintShare(canvas, canvas, undefined, "hidden");
   assert.deepEqual(text, []);
   paintShare(canvas, canvas, card, "2026.01.02");
-  assert.deepEqual(text, ["我的知识星图", "2026.01.02", "署名"]);
+  assert.deepEqual(text, ["My knowledge graph", "2026.01.02", "署名"]);
 });

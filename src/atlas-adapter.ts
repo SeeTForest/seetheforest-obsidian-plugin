@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+import { groupLabel } from "./graph";
 // Pixi's CSP entry installs static shader synchronizers before Atlas renders.
 import "pixi.js/unsafe-eval";
 import { createComponent, createSignal } from "solid-js";
@@ -42,11 +44,11 @@ export class AtlasRuntime {
     this.pending.clear();
   }
   async load(): Promise<void> {
-    if (this.disposed) throw new Error("Atlas 已卸载。");
+    if (this.disposed) throw new Error(t("Atlas has been unloaded."));
     if (this.resources) return;
     if (this.api.ATLAS_NETWORK_API_VERSION !== 2)
       throw new Error(
-        "Atlas 签名制品不含通用网络接口 v2，请安装匹配版本的完整插件包。",
+        t("This Atlas package lacks Network API v2. Reinstall the complete plugin."),
       );
     this.resources = createRuntimeAssetUrls(__ATLAS_ASSETS__);
     this.layoutUrl = this.resources.layoutUrl;
@@ -63,7 +65,7 @@ export class AtlasRuntime {
   ): Promise<{ seed: NetworkLayoutPoint[] }> {
     const check = () => {
       if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-      if (this.disposed || !this.resources) throw new Error("Atlas 运行资源尚未就绪。");
+      if (this.disposed || !this.resources) throw new Error(t("Atlas resources are not ready yet."));
     };
     check();
     const key = JSON.stringify(graph);
@@ -127,7 +129,7 @@ export class AtlasRuntime {
       }, (error: unknown) => {
         if (signal.aborted) return;
         release();
-        reject(error instanceof Error ? error : new Error("布局准备失败。"));
+        reject(error instanceof Error ? error : new Error(t("Could not prepare the layout.")));
       });
     });
   }
@@ -148,19 +150,19 @@ export class AtlasRuntime {
       };
       const timeout = window.setTimeout(() => {
         cleanup();
-        reject(new Error("布局计算超时，请缩小可见范围后重试。"));
+        reject(new Error(t("Layout timed out. Narrow the graph and try again.")));
       }, 120000);
       signal.addEventListener("abort", abort, { once: true });
       worker.onmessage = (
-        event: MessageEvent<{ error?: string; seed: NetworkLayoutPoint[] }>,
+        event: MessageEvent<{ error?: boolean; seed: NetworkLayoutPoint[] }>,
       ) => {
         cleanup();
-        if (event.data.error) reject(new Error(event.data.error));
+        if (event.data.error) reject(new Error(t("Atlas could not prepare the layout. Try again.")));
         else resolve(event.data.seed);
       };
       worker.onerror = () => {
         cleanup();
-        reject(new Error("Atlas 布局线程不可用，请重试。"));
+        reject(new Error(t("The Atlas layout worker is unavailable. Try again.")));
       };
       try {
         worker.postMessage(graph);
@@ -169,7 +171,7 @@ export class AtlasRuntime {
         reject(
           error instanceof Error
             ? error
-            : new Error("Atlas 布局消息发送失败。"),
+            : new Error(t("Could not send the layout request.")),
         );
       }
     });
@@ -183,7 +185,7 @@ export class AtlasRuntime {
     contextMenu: (node: NetworkNode, event: MouseEvent) => void,
     isNote = (id: string) => id.startsWith("note:"),
   ) {
-    if (!this.assets) throw new Error("Atlas 运行资源尚未就绪。");
+    if (!this.assets) throw new Error(t("Atlas resources are not ready yet."));
     const snapshot = (
       graph: NetworkData,
       seed: NetworkLayoutPoint[],
@@ -200,7 +202,7 @@ export class AtlasRuntime {
         groups,
         palette: paletteAssignments(groups),
         labels: Object.fromEntries(
-          groups.map((group) => [group, group.replace(/^\d+-/u, "")]),
+          groups.map((group) => [group, groupLabel(group)]),
         ),
         data: Object.keys(colors).length
           ? {
@@ -259,6 +261,8 @@ export class AtlasRuntime {
       setSelected(node?.id);
     }
     const props: NetworkAtlasProps = {
+      title: t("Knowledge graph"),
+      description: t("Select a star to preview a note and its links."),
       get playMode() { return mode(); },
       // Match the signed Atlas options used by the Blog, without any host physics.
       blackHoleStrengthScale: 0.85,

@@ -226,10 +226,10 @@ assert.equal(second.ready, true);
 assert.equal(blobs.size, 6);
 first.onunload();
 assert.equal(blobs.size, 3);
-await assert.rejects(first.runtime.load(), /已卸载/);
+await assert.rejects(first.runtime.load(), /unloaded/);
 await assert.rejects(
   first.runtime.prepare(graph, new AbortController().signal),
-  /尚未就绪/,
+  /not ready/,
 );
 second.onunload();
 second.onunload();

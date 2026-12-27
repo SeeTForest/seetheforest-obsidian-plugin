@@ -1,3 +1,4 @@
+import { t, isChinese } from "./i18n";
 import type { VaultEntry } from "./graph";
 type Predicate = (entry: VaultEntry) => boolean;
 
@@ -21,7 +22,7 @@ export function compileSearch(query: string, requireText?: () => void): Predicat
   const peek = () => tokens[cursor];
   function atom(): Predicate {
     const token = tokens[cursor++];
-    if (!token) throw new Error("搜索表达式缺少条件");
+    if (!token) throw new Error(t("Missing search term"));
     if (token === "-") {
       const child = atom();
       return (n) => !child(n);
@@ -33,11 +34,11 @@ export function compileSearch(query: string, requireText?: () => void): Predicat
     }
     if (token === "(") {
       const result = or();
-      if (tokens[cursor++] !== ")") throw new Error("搜索括号不匹配");
+      if (tokens[cursor++] !== ")") throw new Error(t("Unmatched parentheses in search"));
       return result;
     }
     if (token === ")" || token === "OR" || token === "AND")
-      throw new Error("搜索表达式缺少条件");
+      throw new Error(t("Missing search term"));
     if (token.startsWith("[")) {
       const [key = "", ...values] = token.slice(1, -1).split(":");
       const value = values.join(":").trim().toLocaleLowerCase();
@@ -51,15 +52,15 @@ export function compileSearch(query: string, requireText?: () => void): Predicat
     let value = operator?.[2] ?? token;
     if (value.startsWith('"')) {
       if (!value.endsWith('"') || value.length === 1)
-        throw new Error("搜索引号未闭合");
+        throw new Error(t("Unclosed quote in search"));
       value = value.slice(1, -1).replace(/\\"/g, '"');
     }
-    if (!value || value.includes('"')) throw new Error("搜索条件无效");
+    if (!value || value.includes('"')) throw new Error(t("Invalid search term"));
     value = value.toLocaleLowerCase();
     if (!["path", "file", "tag", "content", "text"].includes(field))
-      throw new Error(`暂不支持原生搜索操作符：${field}`);
+      throw new Error((isChinese() ? "暂不支持原生搜索操作符：" : "Unsupported search operator: ") + field);
     if (value.startsWith("/"))
-      throw new Error("正则搜索尚未支持，请使用普通词或带引号短语");
+      throw new Error(t("Regular expressions are not supported. Use words or quoted phrases."));
     if (field === "content" || field === "text") requireText?.();
     return (entry) => {
       if (field === "path")
@@ -105,6 +106,6 @@ export function compileSearch(query: string, requireText?: () => void): Predicat
   }
   if (!tokens.length) return () => true;
   const result = or();
-  if (cursor !== tokens.length) throw new Error("搜索表达式未结束");
+  if (cursor !== tokens.length) throw new Error(t("Incomplete search"));
   return result;
 }

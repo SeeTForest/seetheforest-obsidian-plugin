@@ -1,16 +1,17 @@
+import { t } from "./i18n";
 import type { Create, NoteHighlight } from "./share";
 import { avatarCrop, type SocialCard } from "./social-card";
 
 export async function decodeAvatar(file: File, owner: Window) {
-  if (file.size > 10 * 1024 * 1024) throw new Error("头像不能超过 10 MB，请选择较小的图片。");
+  if (file.size > 10 * 1024 * 1024) throw new Error(t("Choose a photo no larger than 10 MB."));
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const header = String.fromCharCode(...bytes);
   if (!header.startsWith("\x89PNG\r\n\x1a\n") && !header.startsWith("\xff\xd8\xff") &&
     !(header.startsWith("RIFF") && header.slice(8) === "WEBP")) {
-    throw new Error("请选择 PNG、JPG 或 WebP 图片。");
+    throw new Error(t("Choose a PNG, JPG or WebP image."));
   }
   return owner.createImageBitmap(file).catch(() => {
-    throw new Error("无法读取这张图片，请换一张重试。");
+    throw new Error(t("Could not read this image. Choose another."));
   });
 }
 
@@ -35,41 +36,41 @@ export function socialEditor(
   const card: SocialCard = { portrait: false, name: "", topics: "", contact: "", zoom: 1, x: .5, y: .5, highlights };
   const formats = group(panel, "stf-share-options");
   formats.setAttribute("role", "group");
-  formats.setAttribute("aria-label", "名片画幅");
+  formats.setAttribute("aria-label", t("Card orientation"));
   function orientation(tall: boolean) {
     card.portrait = tall;
     wide.setAttribute("aria-pressed", String(!tall));
     portrait.setAttribute("aria-pressed", String(tall));
   }
-  const wide = button(formats, "横版 16∶9", () => { orientation(false); update(); });
-  const portrait = button(formats, "竖版 3∶4", () => { orientation(true); update(); });
+  const wide = button(formats, t("Landscape 16∶9"), () => { orientation(false); update(); });
+  const portrait = button(formats, t("Portrait 3∶4"), () => { orientation(true); update(); });
   orientation(false);
   const picker = group(panel, "stf-avatar-picker");
   const file = create("input");
   file.type = "file";
   file.hidden = true;
   file.accept = "image/png,image/jpeg,image/webp";
-  file.setAttribute("aria-label", "选择头像文件");
+  file.setAttribute("aria-label", t("Choose a photo"));
   const crop = create("canvas");
   crop.width = crop.height = 180;
   crop.hidden = true;
   crop.tabIndex = 0;
-  crop.setAttribute("aria-label", "头像取景，拖动或用方向键移动图片");
-  crop.title = "拖动或用方向键移动图片";
+  crop.setAttribute("aria-label", t("Crop photo. Drag or use the arrow keys to move it."));
+  crop.title = t("Drag or use the arrow keys to move the photo");
   picker.append(file, crop);
   const actions = group(picker, "stf-avatar-actions");
   const buttons = group(actions, "stf-share-options");
-  const select = button(buttons, "上传头像", () => file.click());
-  const remove = button(buttons, "移除", () => {
+  const select = button(buttons, t("Add photo"), () => file.click());
+  const remove = button(buttons, t("Remove"), () => {
     replace();
     select.focus();
   });
   const hint = create("small");
-  const formatsHint = "本机选图 · PNG / JPG / WebP · ≤ 10 MB";
+  const formatsHint = t("Local file · PNG / JPG / WebP · ≤ 10 MB");
   hint.textContent = formatsHint;
   const zoom = create("input");
   zoom.type = "range";
-  zoom.setAttribute("aria-label", "头像缩放");
+  zoom.setAttribute("aria-label", t("Photo zoom"));
   zoom.min = "1";
   zoom.max = "3";
   zoom.step = "0.05";
@@ -94,9 +95,9 @@ export function socialEditor(
   function replace(next?: ImageBitmap) {
     card.avatar?.close();
     card.avatar = next;
-    select.textContent = next ? "更换头像" : "上传头像";
+    select.textContent = next ? t("Change photo") : t("Add photo");
     remove.hidden = crop.hidden = zoom.hidden = !next;
-    hint.textContent = next ? "拖动头像调整位置，滑动缩放" : formatsHint;
+    hint.textContent = next ? t("Drag to move. Use the slider to zoom.") : formatsHint;
     error.textContent = "";
     card.zoom = 1;
     zoom.value = "1";
@@ -115,7 +116,7 @@ export function socialEditor(
       if (signal.aborted) bitmap.close();
       else replace(bitmap);
     }, (e: unknown) => {
-      if (!signal.aborted) error.textContent = e instanceof Error ? e.message : "无法读取头像。";
+      if (!signal.aborted) error.textContent = e instanceof Error ? e.message : t("Could not load the photo.");
     }).finally(() => {
       busy = select.disabled = remove.disabled = false;
       if (!signal.aborted) update();
@@ -152,15 +153,16 @@ export function socialEditor(
   });
   const fields = group(panel, "stf-social-fields");
   for (const [key, label, placeholder, max] of [
-    ["name", "昵称", "你的名字或网名", 24],
-    ["topics", "关注领域", "最多三项，用逗号分隔", 42],
-    ["contact", "主页或联系", "可选，仅显示文字", 64],
+    ["name", t("Display name"), t("Name or nickname"), 24],
+    ["topics", t("Interests"), t("Art, code, music"), 42],
+    ["contact", t("Contact"), t("Website or email"), 64],
   ] as const) {
     const wrap = create("label");
     const field = create("input");
     field.type = "text";
     field.maxLength = max;
     field.placeholder = placeholder;
+    if (key === "topics") field.title = t("Up to 3, separated by commas");
     field.autocomplete = "off";
     field.addEventListener("input", () => { card[key] = field.value; update(); });
     wrap.append(label, field);
@@ -172,19 +174,19 @@ export function socialEditor(
     const enabled = create("input");
     enabled.type = "checkbox";
     enabled.checked = true;
-    titles.append(enabled, "显示大节点标题");
+    titles.append(enabled, t("Show key note titles"));
     const edit = create("details");
-    summary.textContent = "检查与修改标题 · " + highlights.length;
+    summary.textContent = t("Review titles") + " · " + highlights.length;
     edit.append(summary);
     const tip = create("small");
-    tip.textContent = "清空即可隐藏。改动只用于这张图，不会修改笔记。";
+    tip.textContent = t("Clear a title to hide it. Edits affect only this card.");
     edit.append(tip);
     for (const [i, point] of highlights.entries()) {
       const field = create("input");
       field.type = "text";
       field.autocomplete = "off";
-      field.placeholder = "已隐藏";
-      field.setAttribute("aria-label", "名片标题 " + (i + 1));
+      field.placeholder = t("Hidden");
+      field.setAttribute("aria-label", t("Card title ") + (i + 1));
       field.value = point.title;
       field.addEventListener("input", () => { point.title = field.value; update(); });
       edit.append(field);
@@ -204,7 +206,7 @@ export function socialEditor(
   return {
     card, get busy() { return busy; },
     showCount(visible: number) {
-      summary.textContent = "检查与修改标题 · 已显示 " + visible + " / " + highlights.length;
+      summary.textContent = t("Review titles") + " · " + t("showing ") + visible + " / " + highlights.length;
     },
   };
 }

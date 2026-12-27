@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 /** Build-time bytes from the verified release, not remote URLs or source code. */
 export interface EmbeddedRuntimeAssets {
   worker: string;
@@ -20,7 +21,7 @@ export function createRuntimeAssetUrls(
     urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
   };
   const make = (encoded: string, type: string) => {
-    if (!encoded) throw new Error("插件缺少内嵌运行资源。");
+    if (!encoded) throw new Error(t("Plugin runtime assets are missing."));
     const binary = atob(encoded);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
