@@ -1,0 +1,50 @@
+name: Verify and attest published plugin assets
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    if: github.repository == 'SeeTForest/seetheforest-obsidian-plugin' && github.ref_type == 'tag' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      subjects: ${{ steps.verify.outputs.subjects }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: build
+        run: npm run ci:full
+      - id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_DIR: ${{ steps.build.outputs.run_dir }}
+        run: node scripts/verify-release.mjs "$RUN_DIR"
+
+  attest:
+    needs: rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        asset: ${{ fromJSON(needs.rebuild.outputs.subjects) }}
+    steps:
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ matrix.asset.name }}
+          subject-digest: ${{ matrix.asset.digest }}
+          create-storage-record: false

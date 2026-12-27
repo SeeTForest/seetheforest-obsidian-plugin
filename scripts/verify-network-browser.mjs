@@ -49,6 +49,8 @@ const assets = {
 };
 const demo = process.argv[2] === "--capture-stills";
 const contents = `import {AtlasRuntime} from './src/atlas-adapter';
+import {setTitleVisibility} from './src/title-layer';
+window.toggleTitles=show=>setTitleVisibility(document.getElementById("stage"),show);
 import {networkFixture} from './tests/fixtures/${demo ? "demo-network" : "network"}';
 // Obsidian provides owner-window element factories in desktop and popout views.
 window.createEl=tag=>document.createElement(tag);
@@ -84,6 +86,8 @@ const server = createServer((req, res) => {
   }[name];
   if (!item) return res.writeHead(404).end();
   res.setHeader("Content-Type", item[0]);
+  // Test the renderer, not just its imports, without JavaScript string compilation.
+  res.setHeader("Content-Security-Policy", "script-src 'self' 'wasm-unsafe-eval'; worker-src blob:");
   res.end(item[1]);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -119,6 +123,20 @@ async function verifyInteractions() {
     const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
     const errors = [];
     const external = [];
+    await page.addInitScript(() => {
+      window.cspViolations = [];
+      document.addEventListener("securitypolicyviolation", e => window.cspViolations.push(e.blockedURI));
+      window.clipboardCalls = [];
+      Object.defineProperty(navigator, "clipboard", { value: {
+        read() { window.clipboardCalls.push("read"); },
+        readText() { window.clipboardCalls.push("readText"); },
+        write: async items => {
+          window.clipboardCalls.push("write");
+          window.testPNG = (await items[0].getType("image/png")).size;
+        },
+        writeText: async text => { window.clipboardCalls.push("writeText"); window.testLink = text; },
+      }});
+    });
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (route) => {
       if (!route.request().url().startsWith("http://127.0.0.1:")) {
@@ -165,6 +183,9 @@ async function verifyInteractions() {
     });
     await page.mouse.click(point.x, point.y);
     await page.waitForSelector(".atlas-inspector");
+    const assembly = page.locator(".atlas-assembly-controls");
+    const trail = page.locator(".stf-network-trail");
+    assert.ok(await assembly.isHidden());
     assert.equal(await page.evaluate(() => window.opened), undefined);
     await page.waitForTimeout(500);
     await page.screenshot({
@@ -178,6 +199,13 @@ async function verifyInteractions() {
       ctrlKey: true,
     });
     await page.locator(".atlas-inspector__close").click();
+    assert.ok(await assembly.isVisible());
+    assert.ok(await trail.isVisible());
+    await page.mouse.move(point.x, point.y);
+    await page.waitForSelector(".stf-network-preview:not([hidden])");
+    assert.ok(await trail.isHidden());
+    await page.mouse.move(2, 2);
+    await trail.waitFor({state:"visible"});
     await page.locator('[data-edge-visibility-mode="skeleton"]').click();
     assert.equal(await page.locator('[data-edge-visibility-mode="skeleton"]').getAttribute("aria-pressed"), "true");
     await page.locator('[data-edge-visibility-mode="none"]').click();
@@ -222,10 +250,7 @@ async function verifyInteractions() {
     assert.ok(await digest() === clean && await ink() > starsOnly);
     assert.equal(await page.locator('[data-edge-visibility-mode="all"]').getAttribute("aria-pressed"), "true");
     // Exercise the real ClipboardItem payload without touching the system clipboard.
-    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: {
-      write: async items => { window.testPNG = (await items[0].getType("image/png")).size; },
-      writeText: async text => { window.testLink = text; },
-    }}));
+    assert.deepEqual(await page.evaluate(() => window.clipboardCalls), []);
     await share.getByText("复制图片").click();
     await share.getByText("图片已复制").waitFor({timeout:5000});
     assert.ok(await page.evaluate(() => window.testPNG > 0));
@@ -253,18 +278,37 @@ async function verifyInteractions() {
     await page.waitForSelector(".atlas-inspector");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".atlas-inspector").count(), 0);
-    await page.evaluate(
-      () => (document.getElementById("stage").dataset.showTitles = "false"),
-    );
-    assert.equal(
-      await page
-        .locator('[data-physics-node="note:14"]')
-        .evaluate((el) => getComputedStyle(el).visibility),
-      "hidden",
-    );
-    await page.evaluate(
-      () => (document.getElementById("stage").dataset.showTitles = "true"),
-    );
+    const titleLayer = page.locator(".pixi-graph__labels");
+    const title = page.locator('[data-physics-node="note:14"]');
+    const geometry = () => title.evaluate(el => [el.offsetWidth, el.offsetHeight]);
+    const before = await geometry();
+    await page.evaluate(() => window.toggleTitles(false));
+    assert.equal(await titleLayer.evaluate(el => getComputedStyle(el).opacity), "0");
+    assert.ok(await titleLayer.evaluate(el => el.inert));
+    assert.ok(await page.locator(".pixi-graph__label, .pixi-graph__annotation")
+      .evaluateAll(nodes => nodes.length > 0 && nodes.every(el => el.closest("[inert]"))));
+    assert.deepEqual(await geometry(), before);
+    await page.mouse.move(2, 2);
+    assert.ok(await title.evaluate(el => {
+      el.blur();
+      el.focus();
+      return el.ownerDocument.activeElement !== el;
+    }));
+    await page.mouse.move(point.x, point.y);
+    await page.waitForSelector(".stf-network-preview:not([hidden])");
+    await page.evaluate(() => window.toggleTitles(true));
+    assert.ok(await titleLayer.evaluate(el => !el.inert && getComputedStyle(el).opacity === "1"));
+    await title.focus();
+    assert.ok(await title.evaluate(el => el.ownerDocument.activeElement === el));
+    assert.deepEqual(await page.evaluate(() => window.clipboardCalls), ["write", "writeText"]);
+    assert.deepEqual(await page.evaluate(() => window.cspViolations), []);
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".atlas-inspector");
+    await page.setViewportSize({width: 500, height: viewport.height});
+    await trail.waitFor({state:"hidden"});
+    await page.locator(".atlas-inspector__close").click();
+    await trail.waitFor({state:"visible"});
+    await page.setViewportSize(viewport);
     // Normal motion: real drag, release, pan/zoom and assembly on the signed engine.
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.reload();
@@ -293,6 +337,7 @@ async function verifyInteractions() {
       document.querySelector('[data-assembly-state="playing"]'),
     );
     await page.getByRole("button", { name: "停止生成", exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => window.cspViolations), []);
     await page.reload();
     await page.waitForSelector('[data-physics-ready="true"]');
     await page.waitForTimeout(500);
@@ -406,10 +451,10 @@ async function verifyInteractions() {
     assert.ok(await dock.locator(".stf-play-star").isHidden());
     await sweep();
     const discovery = dock.locator(".stf-play-star");
-    const title = (await discovery.textContent()).replace("首星 · ", "");
+    const discoveredTitle = (await discovery.textContent()).replace("首星 · ", "");
     await discovery.click();
     await page.waitForSelector(".atlas-inspector");
-    assert.equal(await page.locator(".atlas-inspector h3").textContent(), title);
+    assert.equal(await page.locator(".atlas-inspector h3").textContent(), discoveredTitle);
     assert.equal(await page.evaluate(() => window.opened), undefined);
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
     await page.locator(".atlas-inspector__primary").click();
@@ -462,10 +507,13 @@ async function verifyInteractions() {
     });
     assert.equal(await page.locator("canvas").count(), 0);
     assert.deepEqual(errors, []);
+    assert.deepEqual(await page.evaluate(() => window.cspViolations), []);
+    assert.deepEqual(await page.evaluate(() => window.clipboardCalls), []);
     assert.deepEqual(external, []);
     report.views.push({
       viewport,
       layoutExact: true,
+      staticShaderCsp: true, titleFocusAndGeometry: true, previewAndInspector: true,
       independentShareEdges: true, autoSound: true, soundRetryAndMute: true,
       sharePng: true, blackHoleClip: true, urchinClip: true,
       hover: true,

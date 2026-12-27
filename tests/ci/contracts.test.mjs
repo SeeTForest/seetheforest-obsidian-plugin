@@ -9,6 +9,7 @@ import path from "node:path";
 import { ATLAS, publicDependencyLock, checkContract } from "../../scripts/ci-contract.mjs";
 import { verifyAtlas, verifyHostApi, hash } from "../../scripts/atlas-verification.mjs";
 import { releaseInputs } from "../../scripts/fetch-atlas.mjs";
+import { releaseSubjects } from "../../scripts/verify-release.mjs";
 import { createArchive, verifyArchive } from "../../scripts/package-archive.mjs";
 import { unzipSync, zipSync } from "fflate";
 
@@ -137,6 +138,28 @@ test("cross-platform ZIP is deterministic, exactly three files and byte-preservi
   await writeFile(path.join(run, "fixture.zip"), zip);
 });
 
+test("provenance requires the exact clean tag build and three matching published files", () => {
+  const commit = "e".repeat(40);
+  const files = { "main.js": "a".repeat(64), "manifest.json": "b".repeat(64), "styles.css": "c".repeat(64) };
+  const receipt = { mode: "full", status: "passed", source: { commit, dirty: false },
+    packageIntegrity: { version: "1.2.3", files } };
+  const assets = Object.entries(files).map(([name, hash]) => ({ name, digest: "sha256:" + hash, state: "uploaded" }));
+  const release = { draft: false, prerelease: false, tag_name: "1.2.3", assets };
+  assert.deepEqual(releaseSubjects(receipt, release, commit), assets.map(({name, digest}) => ({name, digest})));
+  for (const change of [{ mode: "source" }, { status: "failed" }, { source: { commit, dirty: true } }])
+    assert.throws(() => releaseSubjects({ ...receipt, ...change }, release, commit));
+  assert.throws(() => releaseSubjects(receipt, release, "d".repeat(40)));
+  for (const change of [{ draft: true }, { prerelease: true }, { tag_name: "1.2.4" },
+    { assets: assets.slice(1) }, { assets: [...assets, assets[0]] },
+    { assets: assets.map(a => ({ ...a, digest: assets[0].digest })) }])
+    assert.throws(() => releaseSubjects(receipt, { ...release, ...change }, commit));
+});
+
+test("host CSS avoids broad relational selectors and priority overrides", async () => {
+  const css = await readFile(path.join(root, "styles.css"), "utf8");
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /:has\s*\(|!\s*important/i);
+});
+
 test("workflows keep untrusted checks separate and never publish closed assets", async () => {
   const source = await readFile(path.join(root, ".github/workflows/source-ci.yml"), "utf8");
   const full = await readFile(path.join(root, ".github/workflows/protected-ci.yml"), "utf8");
@@ -145,7 +168,14 @@ test("workflows keep untrusted checks separate and never publish closed assets",
   assert.match(full, /if: github.ref == 'refs\/heads\/main'/);
   assert.match(full, /environment: atlas-ci/);
   assert.doesNotMatch(full, /^\s+(?:push|pull_request|pull_request_target|workflow_run):/m);
-  for (const content of [source, full]) {
+  const provenance = await readFile(path.join(root, ".github/workflows/release-provenance.yml"), "utf8");
+  const [rebuild, signer] = provenance.split("\n  attest:");
+  assert.match(rebuild, /github.ref_type == 'tag'/);
+  assert.doesNotMatch(rebuild, /: write|secrets\.|pull_request|workflow_run/);
+  assert.match(signer, /needs: rebuild/);
+  assert.match(signer, /uses: actions\/attest@/);
+  assert.doesNotMatch(signer, /checkout|run:|secrets\./);
+  for (const content of [source, full, provenance]) {
     assert.match(content, /contents: read/);
     assert.match(content, /persist-credentials: false/);
     assert.match(content, /package-manager-cache: false/);

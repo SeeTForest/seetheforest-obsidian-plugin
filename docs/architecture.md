@@ -165,8 +165,9 @@ URL、history、存储和原生导航完全属于宿主，Atlas v2 不包含 Blo
 prepare、mount/update、相机或图数据变更。搜索/过滤仍按原逻辑独立运行。
 
 当前签名 Atlas 1.4.0 没有标题显示公共参数，但文字位于独立 DOM 层。宿主 CSS 仅针对
-该版本的 `.pixi-graph__labels` / `.pixi-graph__label` 及 `.pixi-graph__annotation`
-设置 `visibility: hidden`；不移除元素、不使用 display:none，
+该版本的 `.pixi-graph__labels` 容器设置 `opacity: 0` 与原生 `inert`，
+同时覆盖节点名和区域注解。标题开关、挂载和首帧就绪时同步焦点状态，兼容工作区恢复。
+保留子元素各自的行内可见性，不移除元素，不使用 display:none，
 保留文字测量几何，避免改变布局和命中计算输入。隐藏后画布文字不再进入键盘焦点，
 原有可访问笔记列表、悬停预览、Inspector、阅读链接和路径导航保留。
 这不是内容脱敏模式：详情、列表仍有真实标题，不可据此认定私人截图已可公开。
@@ -174,6 +175,12 @@ prepare、mount/update、相机或图数据变更。搜索/过滤仍按原逻辑
 这是有版本约束的宿主样式适配，不是稳定 Atlas 公共 API。构建检查三个层标记仍存在，
 后续升级须实测层语义与测量行为；标记存在本身不证明兼容。不修改 Atlas 签名包、源码或
 物理/数学/绘制参数，也不修改 Blog、官网或其他面板的样式。
+
+### PixiJS 运行路径
+
+插件加载 `pixi.js/unsafe-eval`，用 PixiJS 自带的静态函数处理着色器参数同步。
+默认生成器仍可能留在打包文件中，不能以静态命中次数判断实际执行。浏览器回归和安装包启动
+测试禁止 JavaScript 字符串编译，允许本地 Worker 和 Wasm。适配层 lint 禁用 eval 和 Function 构造器。
 
 ### 大图初始化提示（插件 0.1.2）
 

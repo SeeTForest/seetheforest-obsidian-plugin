@@ -7,6 +7,10 @@ export default [
   {
     files: ["src/**/*.ts"],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
-    rules: { "obsidianmd/ui/sentence-case": ["warn", { brands: ["Atlas", "Graph", "Obsidian", "See the Forest"], acronyms: ["README", "API"] }] },
+    rules: {
+      "no-eval": "error",
+      "no-new-func": "error",
+      "obsidianmd/ui/sentence-case": ["warn", { brands: ["Atlas", "Graph", "Obsidian", "See the Forest"], acronyms: ["README", "API"] }],
+    },
   },
 ];

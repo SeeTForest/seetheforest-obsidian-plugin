@@ -17,6 +17,7 @@ import { AtlasRuntime } from "./atlas-adapter";
 import { afterLoadingPaint, watchAtlasReady } from "./atlas-readiness";
 import { LayoutCache } from "./layout-cache";
 import { LoadingStatus } from "./loading-status";
+import { setTitleVisibility } from "./title-layer";
 import {
   buildGraph,
   Identities,
@@ -365,17 +366,20 @@ class ForestView extends ItemView {
       cls: "stf-sidebar",
       attr: { "aria-label": "星图范围与笔记导航" },
     });
-    sidebar.hidden = true;
+    const setPanelOpen = (open: boolean) => {
+      sidebar.hidden = !open;
+      workspace.setAttribute("data-sidebar-open", String(open));
+      togglePanel.setAttribute("aria-expanded", String(open));
+    };
+    setPanelOpen(false);
     this.registerDomEvent(togglePanel, "click", () => {
-      sidebar.hidden = !sidebar.hidden;
-      togglePanel.setAttribute("aria-expanded", String(!sidebar.hidden));
+      setPanelOpen(Boolean(sidebar.hidden));
       if (!sidebar.hidden && details.open) this.renderText();
     });
     this.registerDomEvent(sidebar, "keydown", (event) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
-      sidebar.hidden = true;
-      togglePanel.setAttribute("aria-expanded", "false");
+      setPanelOpen(false);
       togglePanel.focus({ preventScroll: true });
     });
     const controls = sidebar.createEl("details", { cls: "stf-filters" });
@@ -420,7 +424,7 @@ class ForestView extends ItemView {
         });
         this.syncControls.push(() => {
           toggle.setValue(this.options.showTitles);
-          this.stage?.setAttribute("data-show-titles", String(this.options.showTitles));
+          if (this.stage) setTitleVisibility(this.stage, this.options.showTitles);
         });
       });
     const localControls = controls.createDiv({ cls: "stf-local-controls" });
@@ -632,7 +636,10 @@ class ForestView extends ItemView {
                 (id) => this.plugin.index?.entries.get(id)?.markdown === true,
               );
             }
+            if (!this.options.showTitles) setTitleVisibility(this.stage, false);
             watchAtlasReady(this.stage, controller.signal, () => {
+              // A restored panel may start hidden before Atlas creates its labels.
+              if (this.stage) setTitleVisibility(this.stage, this.options.showTitles);
               this.loading?.stop();
               this.status?.setText(
                 `${graph.nodes.length} 个节点 · ${graph.edges.length} 条关系`,

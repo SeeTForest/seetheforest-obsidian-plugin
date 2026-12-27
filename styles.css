@@ -385,7 +385,7 @@
   flex: 1;
   min-height: 340px;
 }
-.stf-workspace:has(.stf-sidebar[hidden]) {
+.stf-workspace[data-sidebar-open="false"] {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
   grid-template-areas: "atlas";
@@ -415,12 +415,9 @@
   height: auto;
   border: none;
 }
-/* Atlas 1.4.0 text-layer compatibility contract. Preserve measured geometry;
-   never hide the canvas, Inspector, hover preview, or accessible note list. */
-.stf-atlas-host[data-show-titles="false"] .pixi-graph__labels,
-.stf-atlas-host[data-show-titles="false"] .pixi-graph__label,
-.stf-atlas-host[data-show-titles="false"] .pixi-graph__annotation {
-  visibility: hidden !important;
+/* The layer keeps its geometry. Native inert also removes its focus targets. */
+.stf-atlas-host[data-show-titles="false"] .pixi-graph__labels {
+  opacity: 0;
 }
 .stf-loading {
   position: absolute;
@@ -839,8 +836,8 @@
   color: var(--accent-gold);
   cursor: pointer;
 }
-.stf-network:has(.atlas-inspector) .atlas-assembly-controls,
-.stf-network:has(.stf-network-preview:not([hidden])) .stf-network-trail,
+.stf-network[data-inspector] .atlas-assembly-controls,
+.stf-network[data-preview] .stf-network-trail,
 .stf-network[data-playing] .atlas-assembly-controls,
 .stf-round > span:empty { display: none; }
 .stf-round { color: var(--text-secondary); }
@@ -873,7 +870,7 @@
   .stf-network .stf-play { left: 10px; top: 12px; max-width: calc(100% - 20px); }
   .stf-network .stf-play button { padding: 4px 5px; }
   .stf-network .stf-play > div { gap: 3px; }
-  .stf-network:has(.atlas-inspector) .stf-network-trail { display: none; }
+  .stf-network[data-inspector] .stf-network-trail { display: none; }
   .stf-network .atlas-assembly-controls { right: 12px; }
   .stf-network .stf-network-trail { left: 12px; max-width: calc(100% - 135px); }
 }

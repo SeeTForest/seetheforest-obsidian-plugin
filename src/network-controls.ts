@@ -90,7 +90,11 @@ export function createNetworkControls(
   const preview = create("aside");
   preview.className = "stf-network-preview";
   preview.setAttribute("aria-hidden", "true");
-  preview.hidden = true;
+  function showPreview(visible: boolean) {
+    preview.hidden = !visible;
+    root.toggleAttribute("data-preview", visible);
+  }
+  showPreview(false);
   root.append(edges, assembly, trail, preview);
   element.append(root);
   let inspector: HTMLElement | undefined;
@@ -160,7 +164,7 @@ export function createNetworkControls(
     },
     hover(node: NetworkNode | undefined) {
       preview.replaceChildren();
-      preview.hidden = !node;
+      showPreview(Boolean(node));
       if (!node) return;
       const role = create("span");
       role.textContent = node.role === "hub" ? "主题导航枢纽" : "知识笔记";
@@ -180,7 +184,8 @@ export function createNetworkControls(
     selection(node: NetworkNode | undefined, linked: boolean) {
       inspector?.remove();
       inspector = undefined;
-      preview.hidden = true;
+      root.toggleAttribute("data-inspector", Boolean(node));
+      showPreview(false);
       if (!node) return;
       const previous = path.findIndex((item) => item.id === node.id);
       path =

@@ -71,7 +71,7 @@ This release targets **desktop Obsidian 1.11.7 or later**. Mobile is not yet
 supported. Some controls currently use Chinese labels. The plugin complements
 the native Graph view; it does not implement every advanced native Graph option.
 
-Plugin **2.1.0** bundles signed **Atlas 1.4.0 / Network API v2**.
+Plugin **2.1.1** bundles signed **Atlas 1.4.0 / Network API v2**.
 Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
 Check the version shown there when updating.
 
@@ -89,7 +89,14 @@ proprietary, closed-source dependency**, not covered by the integration's MIT
 license. The combined `main.js` is not wholly MIT. Read the
 [license scope](LICENSE-SCOPE.txt) and [Atlas permission](ATLAS-RUNTIME-PERMISSION.txt).
 Atlas, Worker, Wasm, styles and license notices are bundled for offline operation.
-The plugin stores settings and stable note identifiers. It never uploads notes.
+While a graph is open, the plugin lists files in the current vault, including
+attachments, and uses Obsidian's metadata and link index. A search, exclusion
+or color rule that matches note content can read Markdown bodies into memory.
+Filters control what appears on the graph. They do not restrict indexing.
+The plugin stores settings and a local path-to-ID mapping. It never uploads notes.
+The two copy buttons write the preview PNG or the public demo URL only when
+clicked. The plugin does not read the clipboard. Saving a file needs no clipboard access.
+
 By default, one large global layout can be reused across restarts. The local
 vault-specific cache holds numeric layout data, flags and checksums (up to
 512 KiB of ASCII payload), without titles, paths, note IDs or bodies. Turn off

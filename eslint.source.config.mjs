@@ -10,6 +10,8 @@ export default [
     plugins: { obsidianmd },
     rules: {
       ...obsidianmd.ruleConfigs.recommended,
+      "no-eval": "error",
+      "no-new-func": "error",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
       "obsidianmd/ui/sentence-case": ["warn", { brands: ["Atlas", "Graph", "Obsidian", "See the Forest"], acronyms: ["README", "API"] }],
     },

@@ -57,6 +57,7 @@ test("native snapshot uses resolved identities once, preserves local notes and r
     "原生正文",
   );
   assert.equal(reads, 1);
+  app.vault.getFiles = () => assert.fail("Cancelled jobs must not enumerate the vault");
   await assert.rejects(
     module.exports.readSnapshot(app, false, () => true),
     /snapshot-cancelled/,

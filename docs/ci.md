@@ -127,12 +127,13 @@ README 和白名单现在也是社区预检契约的一部分。
 
 ## 按需使用 GitHub Actions
 
-保留现有两个薄工作流，不增加新任务：源码矩阵用于本机难以同时覆盖的 Windows / Ubuntu 与 PR 检查；
+源码矩阵用于本机难以同时覆盖的 Windows / Ubuntu 与 PR 检查。
 受保护完整构建仅供未来需要独立远端复核时手动使用，当前不要求开启。通常先完成本地 source / full，
 需要跨平台或评审证据才借助托管任务；本地 full 不以配置 GitHub Environment 为前提。
 YAML 只保留事件、runner、Node 环境、权限、审批边界和脚本调用；不内嵌测试、打包、验签算法或多行 shell 流程。
 
 - `source-ci.yml`：PR、main push 或手动触发；Ubuntu / Windows，Node 24。
+- `release-provenance.yml` 仅在正式发布后或指定正式标签手动执行。复用本地完整 CI，签发流程见下。
 - `protected-ci.yml`：仅 main 上手动触发；Ubuntu / Windows，受 `atlas-ci` Environment 管理。其他 ref 被跳过，不是验收通过。
 - Action 固定完整 Commit SHA；checkout 不保留凭据；`contents: read`；不使用私有依赖缓存。
 - 不使用 `pull_request_target` / `workflow_run` 接收外部代码，不向 PR 提供 Atlas Release Token。
@@ -140,6 +141,31 @@ YAML 只保留事件、runner、Node 环境、权限、审批边界和脚本调�
 - GitHub Step Summary 只输出阶段状态；公共源码测试失败时输出该公共管线日志。
   完整构建失败不公开原始日志（它可能包含闭源内容）；维护者用同一输入在本地复现查看阶段日志。
   托管 runner 销毁后本地详细日志不保留，这是当前保密取舍，不宣称已有云端诊断归档。
+
+### GitHub 构建来源证明
+
+在已发布标签的干净检出中运行 `npm run ci:full`。使用 GitHub CLI 登录后，传入本次回执所在目录。
+
+```sh
+node scripts/verify-release.mjs artifacts/validation/ci/full-XXXXXX
+```
+
+本地只核对正式标签、构建提交、三个安装文件及 GitHub Release 摘要。缺件、额外文件、草稿、
+预发布、脏工作区回执或摘要不符均失败。此步骤不签发证明，不上传文件。
+
+远端只读重建任务还检查运行的标签和提交。独立签发任务不检出仓库、不运行项目代码，
+只接收三组文件名与 SHA-256，使用 [GitHub 官方 Action](https://github.com/actions/attest)
+及短期 OIDC 身份签发。仅该任务具有 `id-token: write` 和 `attestations: write`。
+证明覆盖插件安装文件的构建来源，Atlas 依赖另按固定公钥验证。
+下载正式资产后，在下载目录逐一核验。
+
+```sh
+gh attestation verify main.js --repo SeeTForest/seetheforest-obsidian-plugin
+gh attestation verify manifest.json --repo SeeTForest/seetheforest-obsidian-plugin
+gh attestation verify styles.css --repo SeeTForest/seetheforest-obsidian-plugin
+```
+
+工作流只对包含它的标签生效，旧版本不会自动补签。请在签发成功后核查社区扫描状态。
 
 ### 需要维护者另行配置的 GitHub 事项
 

@@ -36,14 +36,21 @@ try {
     });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.route("**/*", (route) =>
-      route.request().url() === "http://127.0.0.1/"
-        ? route.fulfill({
-            contentType: "text/html",
-            body: "<!DOCTYPE html><body style='margin:0;background:#090d12'>",
-          })
-        : route.abort(),
-    );
+    const violations = [];
+    page.on("console", msg => {
+      if (/Content Security Policy/i.test(msg.text())) violations.push(msg.type());
+    });
+    await page.route("**/*", (route) => {
+      const url = route.request().url();
+      if (url === "http://127.0.0.1/main.js")
+        return route.fulfill({ path: path.join(dir, "main.js"), contentType: "text/javascript" });
+      if (url !== "http://127.0.0.1/") return route.abort();
+      return route.fulfill({
+        contentType: "text/html",
+        headers: { "Content-Security-Policy": "script-src 'self' 'wasm-unsafe-eval'; worker-src blob:" },
+        body: "<!DOCTYPE html><body style='margin:0;background:#090d12'>",
+      });
+    });
     await page.goto("http://127.0.0.1/");
     await page.addStyleTag({ path: path.join(dir, "styles.css") });
     await page.evaluate((size) => {
@@ -191,7 +198,7 @@ try {
       });
       Object.assign(window, { app, leaves, files, handlers, data });
     }, size);
-    await page.addScriptTag({ path: path.join(dir, "main.js") });
+    await page.addScriptTag({ url: "http://127.0.0.1/main.js" });
     const result = await page.evaluate(async (keepView) => {
       const wait = async (fn) => {
         const start = performance.now();
@@ -358,6 +365,7 @@ try {
         for (const open of [false, true]) {
           if (open) await toggle.click();
           assert.equal(await sidebar.isVisible(), open);
+          assert.equal(await page.locator(".stf-workspace").getAttribute("data-sidebar-open"), String(open));
           if (open) assert.equal(await rows.count(), size);
           await page.waitForTimeout(400);
           assert.ok(await page.locator(".stf-view").evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -367,6 +375,7 @@ try {
             await sidebar.locator("summary").first().focus();
             await page.keyboard.press("Escape");
             assert.ok(await sidebar.isHidden());
+            assert.equal(await page.locator(".stf-workspace").getAttribute("data-sidebar-open"), "false");
             assert.ok(await toggle.evaluate(el => el.ownerDocument.activeElement === el));
           }
         }
@@ -381,6 +390,7 @@ try {
       });
     }
     assert.deepEqual(errors, []);
+    assert.deepEqual(violations, []);
     if (process.env.ATLAS_EXPECT_CACHE === "1") {
       assert.ok(result.cacheBytes > 0 && result.cacheBytes <= 524290);
       assert.ok(result.restartMs > 0);

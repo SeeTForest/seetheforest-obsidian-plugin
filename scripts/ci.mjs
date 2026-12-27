@@ -139,6 +139,8 @@ try {
   receipt.finishedAt = new Date().toISOString();
   await save();
   console.log(`[CI] ${mode}: ${receipt.status}; receipt: ${path.relative(root, run).replaceAll("\\", "/")}/receipt.json`);
+  if (process.env.GITHUB_OUTPUT && mode === "full" && receipt.status === "passed")
+    await appendFile(process.env.GITHUB_OUTPUT, "run_dir=" + path.relative(root, run).replaceAll("\\", "/") + "\n");
   if (process.env.GITHUB_STEP_SUMMARY)
     await appendFile(process.env.GITHUB_STEP_SUMMARY, `## Plugin ${mode} CI: ${receipt.status}\n\n` +
       receipt.phases.map((p) => `- ${p.name}: ${p.status}`).join("\n") +

@@ -19,7 +19,11 @@ class ElementDouble {
   parentElement?: ElementDouble;
   ownerDocument = {};
   displayReady = false;
-  querySelector() { return this.displayReady ? {} : null; }
+  labelLayer = { inert: false };
+  querySelector(selector: string) {
+    if (!this.displayReady) return null;
+    return selector === ".pixi-graph__labels" ? this.labelLayer : {};
+  }
   getBoundingClientRect() { return { left: 20, bottom: 80 }; }
   constructor(
     public tag = "div",
@@ -417,7 +421,7 @@ test("large graph loading survives mount until readiness without losing nodes or
       mounts++;
       return { dispose() {}, update() { assert.fail("Unexpected update"); } };
     };
-    const view = await f.view();
+    const view = await f.view({options: {showTitles: false}});
     const find = (cls: string) => view.contentEl.find((el: ElementDouble) => el.cls === cls)!;
     assert.equal(received.nodes.length, count);
     assert.equal(find("stf-loading").hidden, false);
@@ -432,6 +436,9 @@ test("large graph loading survives mount until readiness without losing nodes or
     find("stf-atlas-host").displayReady = true;
     await new Promise((resolve) => setTimeout(resolve, 550));
     assert.equal(find("stf-loading").hidden, true);
+    assert.equal(find("stf-atlas-host").labelLayer.inert, true);
+    control(view, "显示标题").change(true);
+    assert.equal(find("stf-atlas-host").labelLayer.inert, false);
     assert.equal(find("stf-atlas-frame").attributes["aria-busy"], "false");
     assert.match(find("stf-status").text, /4355 个节点/);
   } finally { f.plugin.onunload(); }
@@ -786,11 +793,18 @@ test("sidebar groups controls and exposes local options only in a local graph", 
     assert.equal(find("stf-local-controls").hidden, true);
     assert.equal(find("stf-scope").text, "全局星图");
     const panel = find("stf-toggle-panel");
+    const workspace = find("stf-workspace");
+    assert.equal(workspace.attributes["data-sidebar-open"], "false");
     assert.equal(find("stf-sidebar").hidden, true);
     assert.equal(find("stf-note-list").children.length, 0);
     panel.events.get("click")!();
     assert.equal(panel.attributes["aria-expanded"], "true");
+    assert.equal(workspace.attributes["data-sidebar-open"], "true");
     assert.equal(find("stf-sidebar").hidden, false);
+    panel.events.get("click")!();
+    assert.equal(workspace.attributes["data-sidebar-open"], "false");
+    assert.equal(panel.attributes["aria-expanded"], "false");
+    assert.equal(find("stf-sidebar").hidden, true);
     assert.equal(find("stf-filters").parentElement, find("stf-sidebar"));
     assert.equal(find("stf-text").parentElement, find("stf-sidebar"));
     assert.equal(find("stf-atlas-host").parentElement, find("stf-atlas-frame"));

@@ -17,6 +17,7 @@ export async function readSnapshot(
   cancelled: () => boolean,
   previous: EntryCache = new Map(),
 ): Promise<Snapshot> {
+  if (cancelled()) throw new Error("snapshot-cancelled");
   const files = app.vault.getFiles();
   const entries: VaultEntry[] = [];
   const next: EntryCache = new Map();

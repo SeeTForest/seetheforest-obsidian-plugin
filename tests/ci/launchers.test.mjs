@@ -41,6 +41,7 @@ test("shell launcher uses portable LF and workflows only invoke local entrypoint
   const expected = {
     "source-ci.yml": ["npm run ci:source"],
     "protected-ci.yml": ["node scripts/fetch-atlas.mjs", "npm run ci:full"],
+    "release-provenance.yml": ["npm run ci:full", 'node scripts/verify-release.mjs "$RUN_DIR"'],
   };
   for (const [name, calls] of Object.entries(expected)) {
     const yaml = await readFile(path.join(root, ".github/workflows", name), "utf8");

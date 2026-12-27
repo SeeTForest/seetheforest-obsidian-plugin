@@ -7,7 +7,7 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
   const bundled = await build({
     entryPoints: [fileURLToPath(new URL("../src/atlas-adapter.ts", import.meta.url))],
     bundle: true, write: false, platform: "node", format: "cjs", target: "node24",
-    external: ["solid-js", "solid-js/web", "@seetheforest/atlas/solid", "./runtime-assets", "./network-controls"],
+    external: ["pixi.js/unsafe-eval", "solid-js", "solid-js/web", "@seetheforest/atlas/solid", "./runtime-assets", "./network-controls"],
     define: { __ATLAS_ASSETS__: "{}" },
   });
   for (const finish of ["success", "abort", "timeout", "worker-error", "shared", "independent-seeds"] as const) {
@@ -26,6 +26,7 @@ test("layout timeout and cleanup use the same browser window timer namespace", a
     }
     const module = { exports: {} as any };
     const requireDouble = (id: string) => {
+      if (id === "pixi.js/unsafe-eval") return {};
       if (id === "solid-js" || id === "solid-js/web" || id === "./network-controls") return {};
       if (id === "@seetheforest/atlas/solid") return { ATLAS_NETWORK_API_VERSION: 2 };
       if (id === "./runtime-assets") return { createRuntimeAssetUrls: () => ({ layoutUrl: "blob:layout", dispose() {} }) };
@@ -80,6 +81,7 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
     format: "cjs",
     target: "node24",
     external: [
+      "pixi.js/unsafe-eval",
       "solid-js",
       "solid-js/web",
       "@seetheforest/atlas/solid",
@@ -96,6 +98,7 @@ test("Atlas adapter opts into selection-only nodes and delegates explicit readin
   let controlsDisposed = 0;
   const module = { exports: {} as any };
   const requireDouble = (id: string) => {
+    if (id === "pixi.js/unsafe-eval") return {};
     if (id === "solid-js")
       return {
         createSignal: (initial: unknown) => {

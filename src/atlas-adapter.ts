@@ -1,3 +1,5 @@
+// Pixi's CSP entry installs static shader synchronizers before Atlas renders.
+import "pixi.js/unsafe-eval";
 import { createComponent, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import * as atlas from "@seetheforest/atlas/solid";
