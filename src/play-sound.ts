@@ -7,9 +7,29 @@ export class PlaySound {
   private lastHit = -Infinity;
   private lastField = -Infinity;
   private lastRadius = 0;
+  private recording?: MediaStreamAudioDestinationNode;
+  private silence?: ConstantSourceNode;
+  record() {
+    this.recording = this.audio.createMediaStreamDestination();
+    // Keep the recording clock running through gaps between hits. This
+    // zero signal never goes to the speakers.
+    this.silence = this.audio.createConstantSource();
+    this.silence.offset.value = 0;
+    this.silence.connect(this.recording);
+    this.silence.start();
+    return this.recording.stream;
+  }
+  stopRecording() {
+    this.silence?.stop();
+    this.silence?.disconnect();
+    this.silence = undefined;
+    this.recording?.stream.getTracks().forEach(track => track.stop());
+    this.recording = undefined;
+  }
   constructor(private readonly audio: AudioContext) {}
 
   close() {
+    this.stopRecording();
     void this.audio.close().catch(() => {});
   }
 
@@ -38,7 +58,11 @@ export class PlaySound {
       const stereo = ctx.createStereoPanner();
       stereo.pan.value = Math.max(-1, Math.min(1, pan));
       gain.connect(stereo).connect(ctx.destination);
-    } else gain.connect(ctx.destination);
+      if (this.recording) stereo.connect(this.recording);
+    } else {
+      gain.connect(ctx.destination);
+      if (this.recording) gain.connect(this.recording);
+    }
     wave.start();
     wave.stop(t + duration + 0.02);
   }

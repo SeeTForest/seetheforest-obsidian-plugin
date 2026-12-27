@@ -227,6 +227,25 @@ export class AtlasRuntime {
       select: selectNode,
       edges: setEdgeMode,
       open: openNode,
+      shareSource: () => {
+        const current = source();
+        const edges = edgeMode();
+        return {
+          nodes: current.graph.nodes.length,
+          edges: current.graph.edges.length,
+          edgesVisible: edges !== "none",
+          mount: (stage: HTMLElement, showEdges: boolean) => render(() => createComponent(this.api.NetworkAtlas, {
+            data: current.data,
+            layout: structuredClone(current.seed),
+            paletteGroups: current.groups,
+            paletteAssignments: current.palette,
+            runtimeAssets: this.assets,
+            edgeVisibility: showEdges ? (edges === "skeleton" ? "skeleton" : "all") : "none",
+            labelLimit: 0,
+            groupLabels: false,
+          }), stage),
+        };
+      },
     });
     function selectNode(id: string | undefined) {
       const current = source();

@@ -1,9 +1,9 @@
 {
   "id": "seetheforest-atlas",
   "name": "See the Forest Atlas",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minAppVersion": "1.11.7",
-  "description": "Explore your notes in global and local graphs, follow real links, and rediscover a note with two optional star games.",
+  "description": "Explore your notes in global and local graphs, follow real links, export a constellation image, or record a short clip of either star game.",
   "author": "Perrin Yong · See the Forest",
   "isDesktopOnly": true,
   "authorUrl": "https://perrinyong.com"

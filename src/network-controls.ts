@@ -1,5 +1,8 @@
 // Build controls in the owning Obsidian window, including detached panels.
 import { createPlayControls } from "./play-controls";
+import { openShare } from "./share-dialog";
+import type { ShareSource } from "./share";
+import { recordClip } from "./share-video";
 import type { NetworkController, NetworkNode, NetworkPlayMode } from "@seetheforest/atlas";
 
 /** Host UI only. Graph drawing, hit testing, keyboard nodes and camera stay in Atlas. */
@@ -7,6 +10,7 @@ export function createNetworkControls(
   element: HTMLElement,
   callbacks: {
     initialEdges: "none" | "skeleton" | "all";
+    shareSource(): ShareSource;
     mode(value?: NetworkPlayMode): void;
     node(id: string): NetworkNode | undefined;
     domains(): number;
@@ -67,7 +71,17 @@ export function createNetworkControls(
       controller?.playAssembly?.();
     }
   });
-  assembly.append(play, status);
+  let closeShare: (() => void) | undefined;
+  function previewShare(source: ShareSource | Blob) {
+    closeShare?.();
+    closeShare = openShare(root, create, source, () => { closeShare = undefined; });
+  }
+  const exportButton = create("button");
+  exportButton.type = "button";
+  exportButton.className = "stf-share-open";
+  exportButton.textContent = "分享星图";
+  exportButton.addEventListener("click", () => previewShare(callbacks.shareSource()));
+  assembly.append(play, status, exportButton);
   const trail = create("nav");
   trail.className = "stf-network-trail";
   trail.setAttribute("aria-label", "探索路径");
@@ -81,6 +95,10 @@ export function createNetworkControls(
   element.append(root);
   let inspector: HTMLElement | undefined;
   const games = createPlayControls(create, root, {
+    record: (sound, progress, done) => recordClip(canvas, create, sound, progress, (clip) => {
+      done(Boolean(clip));
+      if (clip) previewShare(clip);
+    }),
     node: (id) => callbacks.node(id),
     domains: () => callbacks.domains(),
     mode(value) {
@@ -94,6 +112,7 @@ export function createNetworkControls(
     discover: (id) => callbacks.select(id),
   });
   const escape = (event: KeyboardEvent) => {
+    if (root.querySelector("dialog[open]")) return;
     if (event.key === "Escape" && games.active()) {
       event.preventDefault();
       games.escape();
@@ -122,6 +141,7 @@ export function createNetworkControls(
     canvas,
     games,
     updateNodes(nodes: Map<string, NetworkNode>) {
+      closeShare?.();
       path = path.flatMap((node) =>
         nodes.has(node.id) ? [nodes.get(node.id)!] : [],
       );
@@ -213,6 +233,7 @@ export function createNetworkControls(
       root.append(inspector);
     },
     dispose() {
+      closeShare?.();
       games.dispose();
       controller = undefined;
       path = [];

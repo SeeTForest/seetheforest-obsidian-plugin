@@ -188,6 +188,66 @@ async function verifyInteractions() {
       "true",
     );
     await page.locator('[data-edge-visibility-mode="all"]').click();
+    const share = page.locator("dialog.stf-share");
+    const shareButton = page.getByRole("button", { name: "分享星图" });
+    const capture = async (name, filename) => {
+      const result = page.waitForEvent("download");
+      await share.getByRole("button", { name }).click();
+      const download = await result;
+      await download.saveAs(path.join(output, filename + path.extname(download.suggestedFilename())));
+    };
+    await shareButton.click();
+    await share.getByText("PNG · 1500 × 1050").waitFor({timeout: 15000});
+    assert.equal(await page.locator(".stf-share-render").count(), 0);
+    assert.equal(await share.getByRole("checkbox", {name:"添加标题与署名"}).isChecked(), false);
+    const photo = share.locator(".stf-share-stage canvas");
+    const digest = () => photo.evaluate(c => c.toDataURL());
+    const clean = await digest();
+    const lines = share.getByRole("checkbox", {name: "显示连线"});
+    assert.ok(await lines.isChecked());
+    await lines.uncheck();
+    await share.getByText("PNG · 1500 × 1050").waitFor({timeout:15000});
+    const noLines = await digest();
+    assert.ok(noLines !== clean);
+    const ink = () => photo.evaluate(c => {
+      const data = c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+      let pixels = 0;
+      for (let i=0; i<data.length; i+=4) if (data[i+2] > 20) pixels++;
+      return pixels;
+    });
+    const starsOnly = await ink();
+    assert.ok(starsOnly > 0);
+    await capture("保存 PNG", viewport.width+"-no-lines");
+    await lines.check();
+    assert.ok(await digest() === clean && await ink() > starsOnly);
+    assert.equal(await page.locator('[data-edge-visibility-mode="all"]').getAttribute("aria-pressed"), "true");
+    // Exercise the real ClipboardItem payload without touching the system clipboard.
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: {
+      write: async items => { window.testPNG = (await items[0].getType("image/png")).size; },
+      writeText: async text => { window.testLink = text; },
+    }}));
+    await share.getByText("复制图片").click();
+    await share.getByText("图片已复制").waitFor({timeout:5000});
+    assert.ok(await page.evaluate(() => window.testPNG > 0));
+    await share.getByText("复制体验链接").click();
+    await share.getByText("已复制公开星图链接").waitFor({timeout:5000});
+    assert.equal(await page.evaluate(() => window.testLink), "https://perrinyong.com/");
+    assert.deepEqual(await photo.evaluate(c => [...c.getContext("2d").getImageData(0,0,1,1).data]), [9,13,18,255]);
+    await share.getByText("添加标题与署名").click();
+    await share.getByPlaceholder("署名（可选）").fill("Atlas demo");
+    await share.getByText("节点与关系数").click();
+    await share.getByText("今天的日期").click();
+    assert.ok(await digest() !== clean);
+    assert.doesNotMatch(await share.innerText(), /节点 14|健康|工程/);
+    await page.screenshot({path:path.join(output,viewport.width+"-share.png")});
+    await capture("保存 PNG", viewport.width+"-card");
+    await share.getByText("添加标题与署名").click();
+    assert.ok(await digest() === clean);
+    await page.keyboard.press("Escape");
+    await share.waitFor({state:"detached"});
+    await shareButton.click();
+    await share.getByText("关闭").click();
+    assert.equal(await page.locator("canvas").count(), 1);
     await page.locator('[data-physics-node="note:14"]').focus();
     await page.keyboard.press("Enter");
     await page.waitForSelector(".atlas-inspector");
@@ -262,8 +322,6 @@ async function verifyInteractions() {
       await dock.locator(".stf-play-star").waitFor({state:"visible", timeout:5000});
     };
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
-    await click("黑洞吸星");
-    await page.waitForSelector('[data-play-mode="black-hole"]');
     await page.evaluate(() => {
       const start = OscillatorNode.prototype.start;
       window.playNotes = 0;
@@ -272,7 +330,10 @@ async function verifyInteractions() {
         return start.apply(this, args);
       };
     });
-    await click("开启音效");
+    await click("黑洞吸星");
+    await page.waitForSelector('[data-play-mode="black-hole"]');
+    await dock.getByRole("button", {name:"关闭音效"}).waitFor();
+    assert.ok(await page.evaluate(() => window.playNotes > 0));
     await click("星海潮汐");
     await click("绒音钢琴");
     await click("暖木水滴");
@@ -280,6 +341,9 @@ async function verifyInteractions() {
     await click("关闭音效");
     assert.ok(await dock.locator(".stf-voices").isHidden());
     await click("开启音效");
+    await click("录制 8 秒");
+    await dock.getByRole("button", { name: /取消录制/ }).click();
+    await click("录制 8 秒");
     await sweep();
     const metric = dock.locator(".stf-play-metric");
     await page.waitForFunction(() => document.querySelector(".stf-play-metric")?.title.includes("%"));
@@ -289,11 +353,22 @@ async function verifyInteractions() {
     const mass = await metric.textContent();
     const growth = await metric.getAttribute("title");
     await page.screenshot({path:path.join(output, viewport.width+"-black-hole.png")});
+    const checkClip = async name => {
+      await share.locator("video").waitFor({timeout: 16000});
+      await page.waitForFunction(() => document.querySelector("dialog video")?.readyState >= 2);
+      assert.ok(await share.locator("video").evaluate(v => v.videoWidth > 0 && v.videoHeight > 0));
+      assert.doesNotMatch(await share.innerText(), /首星|节点 \d|健康|工程/);
+      await capture("保存短片", viewport.width+"-"+name);
+      await page.keyboard.press("Escape");
+      await share.waitFor({state:"detached"});
+    };
+    await checkClip("black-hole");
     await page.evaluate(() => document.getElementById("stage").dataset.showTitles = "false");
     assert.ok(await page.locator(".stf-play-recent").isHidden());
     await page.evaluate(() => document.getElementById("stage").dataset.showTitles = "true");
     await click("刺刺球");
     await page.waitForSelector('[data-play-mode="urchin"]');
+    await click("录制 8 秒");
     assert.ok(await dock.locator(".stf-play-star").isHidden());
     await page.evaluate(() => {
       const bar = document.querySelector(".stf-play progress");
@@ -316,6 +391,7 @@ async function verifyInteractions() {
     assert.ok(power.some(([n, max]) => n < max), "collisions consume energy");
     assert.ok(power.some(([, max]) => max > 8), "successful hits grow capacity");
     await page.screenshot({path:path.join(output, viewport.width+"-urchin.png")});
+    await checkClip("urchin");
     await page.mouse.move(6, viewport.height - 8);
     await page.waitForFunction(() => {
       const bar = document.querySelector(".stf-play progress");
@@ -348,6 +424,38 @@ async function verifyInteractions() {
     await click("刺刺球");
     await page.evaluate(() => window.mounted.update(window.graph, window.prepared.seed, {}));
     assert.equal(await page.locator("[data-play-mode]").count(), 0);
+    // Force both rejected and stalled audio starts. Only the test double is changed.
+    await page.evaluate(() => {
+      window.realAudio = window.AudioContext;
+      window.AudioContext = class {
+        state = "suspended";
+        close() { return Promise.resolve(); }
+        resume() { return Promise.reject(new Error("blocked")); }
+      };
+    });
+    const prompt = page.getByRole("dialog", {name:"开启游戏音效"});
+    await click("刺刺球");
+    await prompt.waitFor({timeout:4000});
+    await page.screenshot({path:path.join(output,viewport.width+"-sound-prompt.png")});
+    await page.evaluate(() => { window.AudioContext = window.realAudio; });
+    await prompt.getByRole("button", {name:"开启音效"}).click();
+    await dock.getByRole("button", {name:"关闭音效"}).waitFor();
+    await click("探索知识");
+    await page.evaluate(() => {
+      window.AudioContext = class {
+        state = "suspended";
+        close() { return Promise.resolve(); }
+        resume() { return new Promise(() => {}); }
+      };
+    });
+    await click("黑洞吸星");
+    await prompt.waitFor({timeout:4000});
+    await prompt.getByRole("button", {name:"静音游玩"}).click();
+    await page.evaluate(() => { window.AudioContext = window.realAudio; });
+    await click("刺刺球");
+    assert.ok(await dock.getByRole("button", {name:"开启音效"}).isVisible());
+    assert.ok(await prompt.isHidden());
+    await click("探索知识");
     await page.evaluate(() => {
       window.mounted.dispose();
       window.runtime.dispose();
@@ -358,6 +466,8 @@ async function verifyInteractions() {
     report.views.push({
       viewport,
       layoutExact: true,
+      independentShareEdges: true, autoSound: true, soundRetryAndMute: true,
+      sharePng: true, blackHoleClip: true, urchinClip: true,
       hover: true,
       selection: true,
       reading: true,

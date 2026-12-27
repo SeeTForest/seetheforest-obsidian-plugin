@@ -37,7 +37,9 @@ In Obsidian, choose a game in the upper left and play with your own notes.*
 - Switch to **Urchin** (刺刺球) and sweep across stars. Each hit uses energy.
   Your capacity grows with successful hits. When the spikes retract, pause
   for a half charge. Pop stars from three different groups to complete a chord.
-- Select 开启音效 to hear the stars. Choose one of the three sound styles.
+- Starting a game turns on sound. If prompted, select 开启音效 to retry
+  or 静音游玩 to play silently. Muting lasts for the current panel.
+  Choose one of the three sound styles.
   Select your first star or a note from 本轮笔记 to preview it before reading.
   Restore stars with 恢复星星, or press Esc to return to exploration.
   Each round belongs to one panel. Your files and links stay intact.
@@ -47,13 +49,29 @@ In Obsidian, choose a game in the upper left and play with your own notes.*
 - Keep your data local: no telemetry, note uploads, account, subscription,
   runtime downloads, or remote rendering service.
 
+## Save a constellation or a game clip
+
+In exploration mode, choose **分享星图** at the bottom right to preview,
+copy or save a PNG of the current graph. Toggle **显示连线** to include or
+hide links in the image without changing your graph. Optionally add a title, signature,
+date and counts. The date marks the snapshot. Counts reflect the current filters.
+
+In either game, choose **录制 8 秒** and play for eight seconds with the window
+visible. Leave sound on to include game audio. Preview the
+clip before saving it as MP4 or WebM, depending on the desktop runtime.
+
+Exports use the star layer only. They omit note labels, paths and panels,
+but graph structure, colors and any captions you add remain visible.
+The plugin does not record your desktop or microphone. **复制体验链接**
+copies a link to the author's public demo. Your graph stays local.
+
 ## Requirements and installation
 
 This release targets **desktop Obsidian 1.11.7 or later**. Mobile is not yet
 supported. Some controls currently use Chinese labels. The plugin complements
 the native Graph view; it does not implement every advanced native Graph option.
 
-Plugin **2.0.0** bundles signed **Atlas 1.4.0 / Network API v2**.
+Plugin **2.1.0** bundles signed **Atlas 1.4.0 / Network API v2**.
 Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
 Check the version shown there when updating.
 

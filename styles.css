@@ -980,3 +980,61 @@
   .stf-network [data-glyph]::before { display: none; }
   .stf-network .stf-play button { padding-inline: 3px; }
 }
+
+.stf-network .atlas-assembly-controls .stf-share-open {
+  --stf-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3m-5 5 5-5 5 5M4 13v7h16v-7'/%3E%3C/svg%3E");
+}
+dialog.stf-share {
+  width: min(740px, 94vw);
+  max-height: 92vh;
+  box-sizing: border-box;
+  overflow: auto;
+  background: var(--graph-field-raised);
+  color: var(--material-platinum);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: clamp(12px, 3vw, 24px);
+  font: 13px/1.5 var(--font-sans);
+  margin: auto;
+}
+.stf-share::backdrop { background: #030608bc; }
+dialog.stf-sound-prompt { width: min(380px, 92vw); }
+.stf-sound-prompt strong { font-size: 16px; }
+.stf-sound-prompt footer { margin-top: 18px; }
+.stf-share :is(header,footer,div:not([class]),label) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.stf-share header { justify-content: space-between; font-size: 16px; }
+.stf-share footer { justify-content: flex-end; }
+.stf-share footer button:first-child { margin-right: auto; }
+.stf-share label[hidden] { display: none; }
+.stf-share label { gap: 5px; cursor: pointer; }
+.stf-share :is(button,input[type=text]) {
+  font: 13px var(--font-sans);
+  color: var(--material-platinum);
+  background: var(--material-surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 7px 11px;
+  height: auto;
+  box-shadow: none;
+}
+.stf-share input[type=text] { width: 155px; }
+.stf-share button:enabled:hover { color: var(--accent-gold); cursor: pointer; }
+.stf-share button.stf-share-save:enabled { color: #11171e; background: var(--accent-gold); }
+.stf-share button:disabled { opacity: .5; }
+.stf-share p { margin-block: 10px; color: var(--material-canopy); font-size: 12px; }
+.stf-share [role=status] { color: var(--accent-gold); }
+.stf-share-stage { background: var(--graph-field-base); margin: 16px 0; }
+.stf-share-stage :is(video,canvas) { display: block; width: 100%; max-height: 52vh; object-fit: contain; }
+.stf-share .stf-share-render {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 1500px;
+  height: 1050px;
+  opacity: 0;
+  pointer-events: none;
+}

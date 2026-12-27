@@ -7,6 +7,7 @@ test("games isolate temporary progress, ignore non-notes and release optional so
     closed = 0;
   const tones: number[] = [];
   class Audio {
+    state = "running";
     currentTime = 1;
     destination = {};
     constructor() {
@@ -79,6 +80,7 @@ test("games isolate temporary progress, ignore non-notes and release optional so
   };
   const viewed: string[] = [];
   let restores = 0;
+  let cancellations = 0;
   const game = createPlayControls(
     () => {
       const el = new Mock();
@@ -88,6 +90,10 @@ test("games isolate temporary progress, ignore non-notes and release optional so
     new Mock() as unknown as HTMLElement,
     {
       mode() {},
+      record(_sound, progress) {
+        progress(8);
+        return () => { cancellations++; };
+      },
       restore() {
         restores++;
       },
@@ -99,13 +105,17 @@ test("games isolate temporary progress, ignore non-notes and release optional so
   const field = { active: true, intensity: 0.5, speed: 1, pan: 0 };
   const pop = (...ids: string[]) =>
     game.event({ kind: "pop", ids, total: 10, remaining: 4, pan: 0, size: 1 });
+  assert.equal(opened, 0);
   find("刺刺球").click();
+  assert.equal(opened, 1);
+  assert.deepEqual(tones, [523]);
+  find("录制 8 秒").click();
+  find("取消录制 · 8s").click();
+  assert.equal(cancellations, 1);
   pop("tag:a", "note:a", "note:a", "note:d");
   assert.equal(find("领域 1/3").title, "A");
-  assert.equal(opened, 0);
-  find("开启音效").click();
   pop("note:b", "note:c");
-  assert.deepEqual(tones, [523, 392, 494, 587]);
+  assert.deepEqual(tones, [523, 392, 392, 494, 587]);
   assert.equal(find("三领域和弦").title, "A · B · C");
   assert.deepEqual(viewed, []);
   find("首星 · note:a").click();
@@ -114,13 +124,17 @@ test("games isolate temporary progress, ignore non-notes and release optional so
   assert.equal(closed, 1);
   assert.equal(game.active(), false);
   find("刺刺球").click();
+  assert.equal(opened, 2);
+  find("关闭音效").click();
   pop("note:b");
   assert.equal(find("领域 1/3").title, "B");
   game.field({ ...field, energy: 2.8, energyCapacity: 8, energyReady: false });
   find("充能中 2/8");
   game.field({ ...field, energy: 4.1, energyCapacity: 8, energyReady: true });
   find("能量 4/8");
+  find("录制 8 秒").click();
   find("恢复星星").click();
+  assert.equal(cancellations, 2);
   assert.equal(restores, 2);
   assert.ok(!elements.some((e) => e.textContent.startsWith("首星")));
   find("黑洞吸星").click();
@@ -151,7 +165,10 @@ test("games isolate temporary progress, ignore non-notes and release optional so
   assert.equal(game.active(), false);
   find("黑洞吸星").click();
   find("质量 0");
+  find("录制 8 秒").click();
   game.escape();
   game.dispose();
-  assert.equal(closed, 1);
+  assert.equal(cancellations, 3);
+  assert.equal(opened, 2, "explicit mute is respected on re-entry");
+  assert.equal(closed, 2);
 });
