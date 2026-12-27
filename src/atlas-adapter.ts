@@ -13,6 +13,7 @@ import type {
 import type { LayoutCache } from "./layout-cache";
 import { paletteAssignments } from "./network-palette";
 import { createNetworkControls } from "./network-controls";
+import { pickHighlights } from "./share";
 import {
   createRuntimeAssetUrls,
   type EmbeddedRuntimeAssets,
@@ -236,6 +237,8 @@ export class AtlasRuntime {
           nodes: current.graph.nodes.length,
           edges: current.graph.edges.length,
           edgesVisible: edges !== "none",
+          highlights: () => pickHighlights(current.seed, id =>
+            isNote(id) ? current.nodes.get(id)?.label : undefined),
           mount: (stage: HTMLElement, showEdges: boolean) => render(() => createComponent(this.api.NetworkAtlas, {
             data: current.data,
             layout: structuredClone(current.seed),

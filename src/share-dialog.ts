@@ -1,5 +1,7 @@
 import { captureFrame } from "./share-frame";
 import { cardDetail, paintShare, type Create, type ShareSource } from "./share";
+import { socialEditor } from "./social-editor";
+import { cardScale, paintSocialCard } from "./social-card";
 
 export function openShare(root: HTMLElement, create: Create, source: ShareSource | Blob, onClose: () => void) {
   const owner = root.ownerDocument.defaultView!;
@@ -28,6 +30,9 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
   const status = element("p", "正在绘制完整星图…");
   status.setAttribute("role", "status");
   const image = create("canvas");
+  // This canvas is repeatedly exported to PNG. Keep redraws on the same CPU
+  // backing store so switching previews cannot change antialiasing mid-edit.
+  if (!movie) image.getContext("2d", { willReadFrequently: true });
   image.setAttribute("aria-label", "导出图片预览");
   const video = create("video");
   video.controls = true;
@@ -107,6 +112,27 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
     status.textContent = "游戏实录 · " + source.type.split("/")[1]?.toUpperCase();
   } else {
     const today = new Date();
+    const originalNote = note.textContent;
+    const modes = create("div");
+    modes.className = "stf-share-options";
+    modes.setAttribute("role", "group");
+    modes.setAttribute("aria-label", "分享样式");
+    const graphMode = button("星图", () => switchMode(false));
+    const socialMode = button("社交名片", () => switchMode(true));
+    modes.append(graphMode, socialMode);
+    header.insertBefore(modes, closeButton);
+    const layout = create("div");
+    layout.className = "stf-share-layout";
+    header.after(layout);
+    controls.className = "stf-share-config";
+    layout.append(stage, controls);
+    const panel = create("div");
+    panel.className = "stf-social-editor";
+    controls.append(panel);
+    let editor: ReturnType<typeof socialEditor> | undefined;
+    let social = false;
+    let graphLines = source.edgesVisible;
+    let socialLines = false;
     const input = (label: string, type = "checkbox") => {
       const wrap = create("label");
       const field = create("input");
@@ -128,15 +154,53 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
     const signature = input("署名（可选）", "text");
     const counts = input("节点与关系数");
     const date = input("今天的日期");
+    function switchMode(next: boolean) {
+      if (movie || social === next) return;
+      if (social) socialLines = lines.checked;
+      else graphLines = lines.checked;
+      social = next;
+      lines.checked = social ? socialLines : graphLines;
+      if (social) editor ??= socialEditor(panel, create, cancel.signal, refresh, source.highlights());
+      updateOptions();
+      renderGraph();
+    }
+    function updateOptions() {
+      dialog.classList.toggle("stf-share-social", social);
+      panel.hidden = !social;
+      card.parentElement!.hidden = social;
+      graphMode.setAttribute("aria-pressed", String(!social));
+      socialMode.setAttribute("aria-pressed", String(social));
+      note.textContent = social
+        ? "名片会包含预览中的头像、笔记标题和填写的信息。请检查后再分享。头像仅本次使用，不上传。"
+        : originalNote;
+      image.setAttribute("aria-label", social ? "社交名片预览" : "导出图片预览");
+    }
     let surface: HTMLCanvasElement | undefined;
     const frames = new Map<boolean, HTMLCanvasElement>();
+    const scales = new WeakMap<HTMLCanvasElement, number>();
     let pending: AbortController | undefined;
-    cancel.signal.addEventListener("abort", () => pending?.abort(), { once: true });
+    cancel.signal.addEventListener("abort", () => {
+      pending?.abort();
+      for (const frame of frames.values()) frame.width = 0;
+      frames.clear();
+    }, { once: true });
     function refresh() {
-      for (const el of [headline, signature, counts, date]) el.parentElement!.hidden = !card.checked;
-      if (!surface || movie) return;
+      for (const el of [headline, signature]) el.parentElement!.hidden = social || !card.checked;
+      for (const el of [counts, date]) el.parentElement!.hidden = !social && !card.checked;
+      if (!surface || movie || cancel.signal.aborted) return;
       const values = { title: headline.value, signature: signature.value, counts: counts.checked, date: date.checked };
-      paintShare(image, surface, card.checked ? values : undefined, cardDetail(source, values, today));
+      const detail = cardDetail(source, values, today);
+      if (social && editor) {
+        if (editor.busy) {
+          save.disabled = copy.disabled = true;
+          status.textContent = "正在读取头像…";
+          return;
+        }
+        const scale = scales.get(surface) ?? cardScale(surface);
+        scales.set(surface, scale);
+        editor.showCount(paintSocialCard(image, surface, editor.card, detail, scale));
+      } else paintShare(image, surface, card.checked ? values : undefined, detail);
+      image.hidden = false;
       status.textContent = "PNG · " + image.width + " × " + image.height;
       save.disabled = copy.disabled = false;
     }
@@ -146,6 +210,7 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
       const visible = lines.checked;
       surface = frames.get(visible);
       if (surface) return refresh();
+      image.hidden = true;
       save.disabled = copy.disabled = true;
       status.textContent = "正在绘制完整星图…";
       const task = pending = new AbortController();
@@ -161,9 +226,10 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
             status.textContent = "未取得有效星图。请保持窗口可见，关闭预览后重试。";
         });
     }
+    updateOptions();
     refresh();
     lines.addEventListener("input", renderGraph);
-    controls.addEventListener("input", refresh);
+    for (const field of [card, headline, signature, counts, date]) field.addEventListener("input", refresh);
     renderGraph();
   }
   return close;

@@ -9,7 +9,30 @@ export interface ShareSource {
   nodes: number;
   edges: number;
   edgesVisible: boolean;
+  highlights(): NoteHighlight[];
   mount(stage: HTMLElement, showEdges: boolean): () => void;
+}
+
+export interface NoteHighlight {
+  title: string;
+  x: number;
+  y: number;
+}
+
+// Pick prominent notes from the same Atlas snapshot used to render the PNG.
+// Keep room for legible captions even in a densely clustered graph.
+export function pickHighlights(
+  points: readonly { id: string; visualRadius: number; score: number; x: number; y: number }[],
+  noteTitle: (id: string) => string | undefined,
+) {
+  const result: NoteHighlight[] = [];
+  for (const point of [...points].sort((a, b) => b.visualRadius - a.visualRadius || b.score - a.score)) {
+    const title = noteTitle(point.id)?.trim();
+    if (!title || result.some(p => Math.hypot(p.x - point.x, p.y - point.y) < 105)) continue;
+    result.push({ title, x: point.x, y: point.y });
+    if (result.length === 5) break;
+  }
+  return result;
 }
 
 export function cardDetail(source: Pick<ShareSource, "nodes" | "edges">, card: Card, today: Date) {

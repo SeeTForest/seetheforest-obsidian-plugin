@@ -1027,6 +1027,95 @@ dialog.stf-sound-prompt { width: min(380px, 92vw); }
 .stf-share [role=status] { color: var(--accent-gold); }
 .stf-share-stage { background: var(--graph-field-base); margin: 16px 0; }
 .stf-share-stage :is(video,canvas) { display: block; width: 100%; max-height: 52vh; object-fit: contain; }
+.stf-share .stf-share-stage canvas[hidden],
+.stf-share .stf-social-editor[hidden],
+.stf-share .stf-social-editor [hidden] { display: none; }
+.stf-share-options, .stf-share-config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.stf-share-options { gap: 5px; }
+.stf-share-options button[aria-pressed=true] {
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+}
+.stf-share :is(button, input, summary, canvas):focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+dialog.stf-share-social { width: min(1080px, 96vw); }
+.stf-share-social .stf-share-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  gap: 20px;
+  margin: 18px 0 8px;
+}
+.stf-share-social .stf-share-stage {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  min-height: 270px;
+  height: min(54vh, 520px);
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--graph-field-deep);
+}
+.stf-share-social .stf-share-stage canvas {
+  min-width: 0;
+  max-height: 100%;
+  height: inherit;
+}
+.stf-share-social .stf-share-config { align-content: start; gap: 12px 16px; }
+.stf-social-editor {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+}
+.stf-social-editor .stf-share-options button { flex: 1; white-space: nowrap; }
+.stf-avatar-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 12px;
+}
+.stf-avatar-picker canvas {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--accent-gold);
+  cursor: grab;
+  touch-action: none;
+}
+.stf-avatar-picker canvas:active { cursor: grabbing; }
+.stf-avatar-actions { display: grid; flex: 1; gap: 7px; min-width: 0; }
+.stf-avatar-actions input[type=range] { width: 100%; margin: 0; accent-color: var(--accent-gold); }
+.stf-social-editor small { color: var(--material-canopy); font-size: 11px; }
+.stf-social-editor [role=alert] { color: var(--text-error, #ffc79a); }
+.stf-social-editor [role=alert]:empty { display: none; }
+.stf-share .stf-social-fields label {
+  display: grid;
+  grid-template-columns: 86px minmax(0,1fr);
+  margin-bottom: 6px;
+  color: var(--material-canopy);
+}
+.stf-share .stf-social-editor input[type=text] { width: 100%; min-width: 0; box-sizing: border-box; }
+.stf-social-editor summary { cursor: pointer; color: var(--accent-gold); }
+.stf-social-editor details input { margin-top: 5px; }
+.stf-share-social footer { padding: 8px 0; background: var(--graph-field-raised); }
+@media (max-width: 720px) {
+  .stf-share-social .stf-share-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .stf-share-social .stf-share-stage { position: static; height: 36vh; min-height: 190px; }
+  .stf-share header { gap: 4px; }
+  .stf-share header button { padding-inline: 7px; }
+}
 .stf-share .stf-share-render {
   position: fixed;
   inset: 0 auto auto 0;

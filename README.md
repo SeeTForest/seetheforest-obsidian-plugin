@@ -12,6 +12,21 @@ engine connects published writing. Your own graph runs locally in Obsidian.
 
 [中文使用与工程说明](https://github.com/SeeTForest/seetheforest-obsidian-plugin/blob/main/README.zh-CN.md)
 
+## Make a personal knowledge card
+
+![A portrait of Perrin Yong alongside five topics from his public notes](./docs/images/social-card-en.png)
+
+Open **分享星图 → 社交名片** in exploration mode. Choose a local PNG, JPEG or
+WebP (up to 10 MB), zoom and drag to frame it, then add a name, up to three
+comma-separated interests and an optional contact line. Use landscape for a post
+or portrait for a phone screen. Links start hidden on cards.
+
+**Check the titles before sharing.** Cards show up to five prominent note titles
+by default. Open **检查与修改标题** to edit or clear individual labels, or uncheck
+**显示大节点标题** to hide them all. Edits affect the image only. The avatar and
+card fields stay in memory for this dialog and are never uploaded by the plugin.
+The example uses the author's public vault with shortened English labels.
+
 ![Black Hole draws in stars on the left, while the spiky ball pops them on the right](./docs/images/atlas-play-en.gif)
 
 *Two separate games recorded in the [web demo](https://perrinyong.com).
@@ -60,8 +75,9 @@ In either game, choose **录制 8 秒** and play for eight seconds with the wind
 visible. Leave sound on to include game audio. Preview the
 clip before saving it as MP4 or WebM, depending on the desktop runtime.
 
-Exports use the star layer only. They omit note labels, paths and panels,
-but graph structure, colors and any captions you add remain visible.
+Plain graph images and game clips omit note labels, paths and panels.
+Social cards can include note titles and your photo. Check the preview for
+graph structure, colors and any personal information before sharing.
 The plugin does not record your desktop or microphone. **复制体验链接**
 copies a link to the author's public demo. Your graph stays local.
 
@@ -71,7 +87,7 @@ This release targets **desktop Obsidian 1.11.7 or later**. Mobile is not yet
 supported. Some controls currently use Chinese labels. The plugin complements
 the native Graph view; it does not implement every advanced native Graph option.
 
-Plugin **2.1.1** bundles signed **Atlas 1.4.0 / Network API v2**.
+Plugin **2.2.0** bundles signed **Atlas 1.4.0 / Network API v2**.
 Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
 Check the version shown there when updating.
 

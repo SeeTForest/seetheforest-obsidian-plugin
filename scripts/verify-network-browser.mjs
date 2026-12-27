@@ -268,9 +268,69 @@ async function verifyInteractions() {
     await capture("保存 PNG", viewport.width+"-card");
     await share.getByText("添加标题与署名").click();
     assert.ok(await digest() === clean);
+    await share.getByRole("button", {name:"社交名片"}).click();
+    await share.getByText("PNG · 1920 × 1080").waitFor();
+    assert.equal(await lines.isChecked(), false);
+    const titles = share.getByRole("checkbox", {name:"显示大节点标题"});
+    assert.ok(await titles.isChecked());
+    await share.getByLabel("昵称").fill("River");
+    await share.getByLabel("关注领域").fill("Astronomy, Art, Code");
+    await share.getByLabel("主页或联系").fill("example.org");
+    const avatar = share.locator('input[type="file"]');
+    const png = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 300; c.height = 150;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ff3300"; ctx.fillRect(0,0,300,150);
+      ctx.fillStyle = "#3366ff"; ctx.fillRect(135,0,30,150);
+      return c.toDataURL().split(",")[1];
+    });
+    await avatar.setInputFiles({name:"local.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
+    await share.getByText("更换头像").waitFor();
+    const avatarPixel = () => photo.evaluate(c => [...c.getContext("2d").getImageData(343,371,1,1).data]);
+    assert.deepEqual(await avatarPixel(), [51,102,255,255]);
+    const crop = share.locator(".stf-avatar-picker canvas");
+    await crop.press("ArrowRight");
+    await crop.press("ArrowRight");
+    await crop.press("ArrowRight");
+    assert.deepEqual(await avatarPixel(), [255,51,0,255]);
+    await share.getByLabel("头像缩放").press("ArrowRight");
+    const withLabels = await digest();
+    await titles.uncheck();
+    assert.ok(await digest() !== withLabels);
+    await titles.check();
+    await share.locator("summary").click();
+    const first = share.getByLabel("名片标题 1");
+    const original = await first.inputValue();
+    await first.fill("Edited");
+    assert.ok(await digest() !== withLabels);
+    await first.fill("");
+    assert.ok(await digest() !== withLabels);
+    await first.fill(original);
+    await share.locator("summary").click();
+    assert.ok(await digest() === withLabels);
+    await avatar.setInputFiles({name:"broken.png", mimeType:"image/png", buffer:Buffer.from("broken")});
+    await share.getByRole("alert").waitFor();
+    assert.ok(await digest() === withLabels);
+    await page.screenshot({path:path.join(output, viewport.width+"-social.png")});
+    await capture("保存 PNG", viewport.width+"-social-landscape");
+    await share.getByText("竖版 3∶4").click();
+    await share.getByText("PNG · 1500 × 2000").waitFor();
+    const tall = await digest();
+    await lines.check();
+    assert.ok(await digest() !== tall);
+    await capture("保存 PNG", viewport.width+"-social-portrait");
+    await share.getByText("移除",{exact:true}).click();
+    await share.getByText("上传头像").waitFor();
+    await share.getByRole("button", {name:"星图",exact:true}).click();
+    assert.ok(await digest() === clean);
+    assert.ok(await lines.isChecked());
     await page.keyboard.press("Escape");
     await share.waitFor({state:"detached"});
     await shareButton.click();
+    await share.getByRole("button", {name:"社交名片"}).click();
+    assert.equal(await share.getByLabel("昵称").inputValue(), "");
+    assert.ok(await share.getByText("上传头像").isVisible());
     await share.getByText("关闭").click();
     assert.equal(await page.locator("canvas").count(), 1);
     await page.locator('[data-physics-node="note:14"]').focus();
@@ -515,7 +575,8 @@ async function verifyInteractions() {
       layoutExact: true,
       staticShaderCsp: true, titleFocusAndGeometry: true, previewAndInspector: true,
       independentShareEdges: true, autoSound: true, soundRetryAndMute: true,
-      sharePng: true, blackHoleClip: true, urchinClip: true,
+      sharePng: true, socialCard: true, avatarCrop: true, editableHighlights: true,
+      blackHoleClip: true, urchinClip: true,
       hover: true,
       selection: true,
       reading: true,
