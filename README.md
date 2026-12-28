@@ -1,8 +1,8 @@
 # See the Forest Atlas for Obsidian
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/on-dark/lockup.svg">
-  <img src="docs/brand/on-light/lockup.svg" width="340" alt="See the Forest Atlas for Obsidian">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup.png">
+  <img src="docs/brand/on-light/lockup.svg" width="300" alt="Atlas · See the Forest">
 </picture>
 
 Explore your notes as an interactive knowledge constellation, directly inside

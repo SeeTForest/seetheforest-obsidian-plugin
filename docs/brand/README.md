@@ -1,15 +1,11 @@
-# See the Forest Atlas for Obsidian · Brand assets
+# Atlas · See the Forest
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="on-dark/lockup.svg">
-  <img src="on-light/lockup.svg" width="340" alt="See the Forest Atlas for Obsidian">
-</picture>
+![Atlas · See the Forest](lockup.png)
 
-Use the transparent files in [on-dark](on-dark/) on dark backgrounds and [on-light](on-light/) on light backgrounds. The plugin shares its constellation icon with Atlas. The lockup adds “FOR OBSIDIAN”.
+The gold A, circular orbit and star network form one mark across all projects. The mark is the first letter of Atlas. Keep the plugin name separate.
 
-- Plugin lockup · [Dark](on-dark/lockup.svg) / [Light](on-light/lockup.svg)
-- Atlas icon · [Dark](on-dark/icon.svg) / [Light](on-light/icon.svg)
-- Small icon · [Dark](on-dark/icon-small.svg) / [Light](on-light/icon-small.svg)
-- [Toolbar icon](toolbar.svg) uses a 24 × 24 viewBox and inherits the text color when inlined.
-
-The small icons include 16, 24, 32, 48 and 64 px PNG files. Use the SVG for other sizes.
+- [Approved landscape artwork](lockup.png) and [square artwork](square.png)
+- Transparent lockup for [dark](on-dark/lockup.svg) or [light](on-light/lockup.svg) backgrounds
+- Round mark for [dark](on-dark/icon.svg) or [light](on-light/icon.svg) backgrounds
+- Small mark for [dark](on-dark/icon-small.svg) or [light](on-light/icon-small.svg) backgrounds
+- [Monochrome ribbon and tab icon](toolbar.svg) in the host text color
