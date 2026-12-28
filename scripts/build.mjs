@@ -104,6 +104,7 @@ const mainBuild = await build({
   minify: true,
   legalComments: "none",
   define: {
+    __CARD_LOGO__: JSON.stringify(await readFile(path.join(root, "src/seetheforest-logo.png"), "base64")),
     __ATLAS_ASSETS__: JSON.stringify(
       Object.fromEntries(
         Object.entries(embeddedBytes).map(([role, bytes]) => [

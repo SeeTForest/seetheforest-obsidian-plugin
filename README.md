@@ -23,7 +23,9 @@ engine connects published writing. Your own graph runs locally in Obsidian.
    and optionally **Contact**. Choose **Landscape** or **Portrait**.
 4. Open **Review titles** to edit or hide up to five prominent note titles.
    Clear **Show key note titles** to hide them all. Links start hidden on cards.
-5. Check the preview, then select **Copy image** or **Save PNG**.
+5. **Show Atlas credit** adds the logo, plugin name and where to find it in
+   Obsidian. Clear it for a card with just your own details and graph.
+6. Check the preview, then select **Copy image** or **Save PNG**.
 
 ![Profile card editor with photo controls, editable titles and a preview of the author's public graph](./docs/images/profile-editor-en.png)
 
@@ -92,7 +94,7 @@ supported. The plugin opens in English by default. To switch to Simplified Chine
 open **Settings → See the Forest Atlas → Plugin language**, select the language,
 then disable and re-enable the plugin. Your note titles and folder names stay in their original language.
 
-Plugin **2.2.1** bundles signed **Atlas 1.4.0 / Network API v2**.
+Plugin **2.2.2** bundles signed **Atlas 1.4.0 / Network API v2**.
 Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
 Check the version shown there when updating.
 

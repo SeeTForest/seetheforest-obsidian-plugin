@@ -6,6 +6,8 @@ export interface SocialCard {
   name: string;
   topics: string;
   contact: string;
+  credit: boolean;
+  logo?: ImageBitmap;
   avatar?: ImageBitmap;
   zoom: number;
   x: number;
@@ -141,6 +143,31 @@ function drawHighlights(ctx: CanvasRenderingContext2D, labels: NoteHighlight[], 
   return used.length;
 }
 
+// Keep the mark below the graph, separate from the owner's gold contact line.
+function drawCredit(ctx: CanvasRenderingContext2D, card: SocialCard, right: number, center: number) {
+  const name = "See the Forest Atlas";
+  const source = t("Obsidian → Community plugins");
+  const titleFont = "600 28px " + font;
+  const sourceFont = "24px " + font;
+  ctx.font = titleFont;
+  const nameWidth = ctx.measureText(name).width;
+  ctx.font = sourceFont;
+  const width = Math.min(400, Math.ceil(Math.max(nameWidth, ctx.measureText(source).width)));
+  const x = right - width;
+  if (card.logo) {
+    ctx.save();
+    // The original mark has a black backing. Screen blends it into the card stock.
+    ctx.globalCompositeOperation = "screen";
+    ctx.drawImage(card.logo, x - 94, center - 44, 88, 88);
+    ctx.restore();
+  }
+  ctx.fillStyle = "#91a5b7";
+  ctx.fillText(source, x, center + 27, width);
+  ctx.font = titleFont;
+  ctx.fillStyle = "#c8d3dd";
+  ctx.fillText(name, x, center - 6, width);
+}
+
 // Composite only the captured star layer and the details visible in the editor.
 export function paintSocialCard(
   image: HTMLCanvasElement, surface: HTMLCanvasElement, card: SocialCard, detail: string, scale: number,
@@ -190,7 +217,11 @@ export function paintSocialCard(
   ctx.fillStyle = gold;
   ctx.fillRect(110, bottom, 68, 3);
   ctx.font = "500 " + (tall ? 42 : 32) + "px " + font;
-  if (card.contact.trim()) ctx.fillText(card.contact.trim(), 110, bottom + (tall ? 105 : 83), tall ? 1280 : max);
+  const contact = card.contact.trim();
+  // Long contacts retain the full original width, with the credit on a separate row.
+  const stacked = tall && card.credit && ctx.measureText(contact).width > 740;
+  if (contact) ctx.fillText(contact, 110, bottom + (stacked ? 69 : tall ? 105 : 83), tall ? 1280 : max);
+  if (card.credit) drawCredit(ctx, card, w - 110, stacked ? 1890 : tall ? 1833 : 980);
   ctx.restore();
   return visible;
 }

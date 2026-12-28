@@ -70,7 +70,10 @@ const bundled = await build({
   format: "esm",
   conditions: ["browser"],
   minify: true,
-  define: { __ATLAS_ASSETS__: JSON.stringify(assets) },
+  define: {
+    __ATLAS_ASSETS__: JSON.stringify(assets),
+    __CARD_LOGO__: JSON.stringify(await readFile(path.join(root, "src/seetheforest-logo.png"), "base64")),
+  },
   loader: { ".css": "empty" },
 });
 const css =
@@ -130,6 +133,7 @@ async function verifyChinese() {
     await dialog.getByRole("button", { name: "社交名片" }).click();
     await dialog.getByText("PNG · 1920 × 1080").waitFor();
     assert.ok(await dialog.getByLabel("显示大节点标题").isChecked());
+    assert.ok(await dialog.getByLabel("显示 Atlas 署名").isChecked());
     assert.ok(await dialog.getByText("上传头像").isVisible());
     await dialog.getByText("关闭").click();
   } finally { await page.close(); }
@@ -308,6 +312,40 @@ async function verifyInteractions() {
     await page.screenshot({path:path.join(output, viewport.width+"-profile-editor.png")});
     const titles = share.getByRole("checkbox", {name:"Show key note titles"});
     assert.ok(await titles.isChecked());
+    const credit = share.getByRole("checkbox", {name:"Show Atlas credit"});
+    const checkCredit = async () => {
+      assert.ok(await credit.isChecked());
+      await credit.uncheck();
+      const plain = await digest();
+      await credit.check();
+      await photo.evaluate(async (canvas, png) => {
+        const image = new Image();
+        image.src = png;
+        await image.decode();
+        const { width, height } = canvas;
+        const ref = document.createElement("canvas");
+        ref.width = width;
+        ref.height = height;
+        const ctx = ref.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        const before = ctx.getImageData(0, 0, width, height).data;
+        const after = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+        const start = height === 1080 ? 932 : 1748;
+        let glyphs = 0, gold = 0;
+        for (let i = 0; i < after.length; i += 4) {
+          if (before[i] === after[i] && before[i+1] === after[i+1] && before[i+2] === after[i+2]) continue;
+          const x = i / 4 % width, y = Math.floor(i / 4 / width);
+          // Chromium can dither the avatar gradient by one level after a canvas resize.
+          if (x < 570 && y < 600 && Math.max(Math.abs(before[i] - after[i]),
+            Math.abs(before[i+1] - after[i+1]), Math.abs(before[i+2] - after[i+2])) === 1) continue;
+          if (x < width - 610 || y < start)
+            throw Error("Credit escaped the footer");
+          if (after[i] > after[i+2] + 12) gold++;
+          if (after[i+2] > after[i] + 12) glyphs++;
+        }
+        if (gold < 10 || glyphs < 200) throw Error("Missing Atlas logo or credit");
+      }, plain);
+    };
     await share.getByLabel("Display name").fill("River");
     await share.getByLabel("Interests").fill("Astronomy, Art, Code");
     await share.getByLabel("Contact").fill("example.org");
@@ -322,6 +360,7 @@ async function verifyInteractions() {
     });
     await avatar.setInputFiles({name:"local.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
     await share.getByText("Change photo").waitFor();
+    await checkCredit();
     await checkCopy();
     await page.screenshot({path:path.join(output, viewport.width+"-profile-photo.png")});
     const avatarPixel = () => photo.evaluate(c => [...c.getContext("2d").getImageData(343,371,1,1).data]);
@@ -353,6 +392,7 @@ async function verifyInteractions() {
     await capture("Save PNG", viewport.width+"-social-landscape");
     await share.getByText("Portrait 3∶4").click();
     await share.getByText("PNG · 1500 × 2000").waitFor();
+    await checkCredit();
     const tall = await digest();
     await lines.check();
     assert.ok(await digest() !== tall);
@@ -360,6 +400,7 @@ async function verifyInteractions() {
     await share.getByText("Remove",{exact:true}).click();
     await share.getByText("Add photo").waitFor();
     await share.getByRole("button", {name:"Graph",exact:true}).click();
+    assert.equal(await credit.isVisible(), false);
     assert.ok(await digest() === clean);
     assert.ok(await lines.isChecked());
     await page.keyboard.press("Escape");

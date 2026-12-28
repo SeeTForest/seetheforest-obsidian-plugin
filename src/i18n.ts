@@ -206,6 +206,8 @@ const chinese = {
   "Today’s date": "今天的日期",
   "Check your photo, note titles and details before sharing. The photo stays on this device until you close this preview.": "名片会包含预览中的头像、笔记标题和填写的信息。请检查后再分享。头像仅本次使用，不上传。",
   "Profile card preview": "社交名片预览",
+  "Show Atlas credit": "显示 Atlas 署名",
+  "Obsidian → Community plugins": "Obsidian → 第三方插件市场",
   "Loading photo…": "正在读取头像…",
   "Could not capture the graph. Keep the window visible, close the preview and try again.": "未取得有效星图。请保持窗口可见，关闭预览后重试。",
   "This window cannot capture the graph": "当前窗口不支持星图取帧",

@@ -2,6 +2,8 @@ import { t } from "./i18n";
 import type { Create, NoteHighlight } from "./share";
 import { avatarCrop, type SocialCard } from "./social-card";
 
+declare const __CARD_LOGO__: string;
+
 export async function decodeAvatar(file: File, owner: Window) {
   if (file.size > 10 * 1024 * 1024) throw new Error(t("Choose a photo no larger than 10 MB."));
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -33,7 +35,7 @@ export function socialEditor(
     parent.append(b);
     return b;
   };
-  const card: SocialCard = { portrait: false, name: "", topics: "", contact: "", zoom: 1, x: .5, y: .5, highlights };
+  const card: SocialCard = { portrait: false, name: "", topics: "", contact: "", zoom: 1, x: .5, y: .5, highlights, credit: true };
   const formats = group(panel, "stf-share-options");
   formats.setAttribute("role", "group");
   formats.setAttribute("aria-label", t("Card orientation"));
@@ -198,13 +200,35 @@ export function socialEditor(
       update();
     });
   }
+  const creditLabel = create("label");
+  const credit = create("input");
+  credit.type = "checkbox";
+  credit.checked = card.credit;
+  creditLabel.append(credit, t("Show Atlas credit"));
+  panel.append(creditLabel);
+  credit.addEventListener("input", () => {
+    card.credit = credit.checked;
+    update();
+  });
+  // Decode once per editor, entirely offline. A failed decode leaves the text credit usable.
+  let loadingLogo = true;
+  const bytes = Uint8Array.from(atob(__CARD_LOGO__), c => c.charCodeAt(0));
+  void owner.createImageBitmap(new Blob([bytes], { type: "image/png" })).then(bitmap => {
+    if (signal.aborted) bitmap.close();
+    else card.logo = bitmap;
+  }, () => {}).finally(() => {
+    loadingLogo = false;
+    if (!signal.aborted) update();
+  });
   signal.addEventListener("abort", () => {
+    card.logo?.close();
+    card.logo = undefined;
     card.avatar?.close();
     card.avatar = undefined;
     crop.width = 0;
   }, { once: true });
   return {
-    card, get busy() { return busy; },
+    card, get busy() { return busy || (card.credit && loadingLogo); },
     showCount(visible: number) {
       summary.textContent = t("Review titles") + " · " + t("showing ") + visible + " / " + highlights.length;
     },
