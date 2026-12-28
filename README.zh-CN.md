@@ -1,5 +1,10 @@
 # See the Forest Atlas · 中文使用与工程说明
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/on-dark/lockup.svg">
+  <img src="docs/brand/on-light/lockup.svg" width="340" alt="See the Forest Atlas for Obsidian">
+</picture>
+
 [English](README.md)
 
 插件默认使用英语。切换到中文时，打开 Obsidian 设置 → See the Forest Atlas → Plugin language，选择「简体中文」，再禁用并重新启用插件。以下说明使用中文界面中的名称。语言切换不改动笔记和目录名。

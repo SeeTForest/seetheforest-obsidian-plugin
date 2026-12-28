@@ -155,11 +155,7 @@ function drawCredit(ctx: CanvasRenderingContext2D, card: SocialCard, right: numb
   const width = Math.min(400, Math.ceil(Math.max(nameWidth, ctx.measureText(source).width)));
   const x = right - width;
   if (card.logo) {
-    ctx.save();
-    // The original mark has a black backing. Screen blends it into the card stock.
-    ctx.globalCompositeOperation = "screen";
-    ctx.drawImage(card.logo, x - 94, center - 44, 88, 88);
-    ctx.restore();
+    ctx.drawImage(card.logo, x - 108, center - 54, 108, 108);
   }
   ctx.fillStyle = "#91a5b7";
   ctx.fillText(source, x, center + 27, width);

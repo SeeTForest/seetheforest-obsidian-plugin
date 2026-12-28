@@ -1,5 +1,10 @@
 # See the Forest Atlas for Obsidian
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/on-dark/lockup.svg">
+  <img src="docs/brand/on-light/lockup.svg" width="340" alt="See the Forest Atlas for Obsidian">
+</picture>
+
 Explore your notes as an interactive knowledge constellation, directly inside
 Obsidian. See the Forest Atlas uses your Vault's real links to help you discover
 connections, inspect a note, and return to its original content without losing

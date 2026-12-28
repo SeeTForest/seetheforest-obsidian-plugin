@@ -190,6 +190,8 @@ try {
       window.exports = window.module.exports;
       window.require = () => ({
         Plugin,
+        addIcon() {},
+        removeIcon() {},
         ItemView,
         Setting,
         PluginSettingTab: class {},

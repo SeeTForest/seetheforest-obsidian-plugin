@@ -253,8 +253,11 @@ async function fixture(options: { modernSettings?: boolean; loadData?: () => Pro
       }
     }
   }
+  const icons = new Map<string, string>();
   const host = {
     Plugin: PluginDouble,
+    addIcon: (id: string, svg: string) => icons.set(id, svg),
+    removeIcon: (id: string) => icons.delete(id),
     ItemView: ViewDouble,
     PluginSettingTab: options.modernSettings ? ModernSettingsTab : LegacySettingsTab,
     Setting: SettingDouble,
@@ -304,7 +307,7 @@ async function fixture(options: { modernSettings?: boolean; loadData?: () => Pro
     await leaf.view.setState(state, {});
     return leaf.view;
   }
-  return { plugin, view, reads, notices, menuEvents, layoutSaves: () => layoutSaves };
+  return { plugin, view, icons, reads, notices, menuEvents, layoutSaves: () => layoutSaves };
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 260));
 
@@ -717,7 +720,8 @@ test("mouse ribbon opens the global Atlas tab without the command palette", asyn
     };
     assert.equal(f.plugin.ribbons.length, 1);
     const ribbon = f.plugin.ribbons[0];
-    assert.equal(ribbon.icon, "network");
+    assert.equal(ribbon.icon, "seetheforest-atlas");
+    assert.match(f.icons.get(ribbon.icon) ?? "", /stroke="currentColor"/);
     assert.equal(ribbon.title, "Open the global Atlas graph");
     ribbon.callback();
     await new Promise<void>((resolve) => setImmediate(resolve));
@@ -738,6 +742,7 @@ test("mouse ribbon opens the global Atlas tab without the command palette", asyn
     assert.equal(revealed, 2);
   } finally {
     f.plugin.onunload();
+    assert.equal(f.icons.size, 0);
   }
 });
 

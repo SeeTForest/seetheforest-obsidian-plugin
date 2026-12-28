@@ -1,6 +1,8 @@
 import { t, graphCounts, setLanguage, isChinese } from "./i18n";
 import {
   Plugin,
+  addIcon,
+  removeIcon,
   ItemView,
   PluginSettingTab,
   Setting,
@@ -39,6 +41,14 @@ import {
 } from "./view-state";
 
 const VIEW = "seetheforest-atlas";
+// Obsidian registers the inner SVG in a 100 × 100 viewBox (docs/brand/toolbar.svg is 24 × 24).
+const ATLAS_ICON = `<g transform="scale(4.166667)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="10" stroke-width="1.5"/>
+  <path d="M5 16L8 8L12.4 13.3L5 16M12.4 13.3L16.4 5.5L19 14.5L12.4 13.3" stroke-width="1.55"/>
+  <path d="M5 16h.01M16.4 5.5h.01M8 8h.01M19 14.5h.01" stroke-width="2.7"/>
+  <circle cx="12.4" cy="13.3" r="1.7" fill="currentColor" stroke="none"/>
+</g>`;
+
 export default class ForestPlugin extends Plugin {
   settings = normalizeSettings(undefined);
   ids = new Identities();
@@ -67,8 +77,9 @@ export default class ForestPlugin extends Plugin {
     this.error = t("Waiting for the note index…");
     this.layoutCache = new LayoutCache(this.app);
     this.ids = new Identities(data?.identities);
+    addIcon(VIEW, ATLAS_ICON);
     this.registerView(VIEW, (leaf) => new ForestView(leaf, this));
-    this.addRibbonIcon("network", t("Open the global Atlas graph"), () => {
+    this.addRibbonIcon(VIEW, t("Open the global Atlas graph"), () => {
       this.runAction(() => this.open(false));
     });
     this.addCommand({
@@ -167,6 +178,8 @@ export default class ForestPlugin extends Plugin {
     });
   }
   onunload(): void {
+    if (!this.alive) return;
+    removeIcon(VIEW);
     this.saveIdentities();
     this.alive = false;
     this.ready = false;
@@ -302,7 +315,7 @@ class ForestView extends ItemView {
     return this.local ? t("Atlas · Local graph") : t("Atlas · Global graph");
   }
   getIcon(): string {
-    return "network";
+    return VIEW;
   }
   getState(): Record<string, unknown> {
     return {

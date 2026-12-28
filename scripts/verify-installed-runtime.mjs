@@ -110,6 +110,8 @@ const host = {
   request: denied,
   requestUrl: denied,
   Plugin: PluginDouble,
+  addIcon() {},
+  removeIcon() {},
   ItemView: class {},
   PluginSettingTab: class {},
   Setting: class {},
