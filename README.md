@@ -50,6 +50,12 @@ In Obsidian, choose a game in the upper left and play with your own notes.*
 - The graph opens in exploration mode with a clear field of stars. Hover or
   select a star to reveal its links. Choose **None**, **Backbone** or **All** under **Links**.
   Open **Filters & notes** to filter the graph, toggle **Show titles** or browse the **Note list**.
+- Switch **Graph theme** directly from the top toolbar or in plugin settings without recalculating the layout.
+  Choose **Follow light/dark** (uses **Obsidian** in dark mode and **Mist paper** in light mode),
+  **Match Obsidian theme** to blend with your active community theme colors and accent,
+  five dark constellations (**Obsidian**, **Deep sky**, **Pine ink**, **Warm ember**, **Pitch night**),
+  or four light papers (**Mist paper**, **Xuan paper**, **Titanium light**, **Parchment**).
+  Exported graph snapshots, profile cards and game clips automatically match the active theme.
 - Use the network icon in the left ribbon or run **Open global graph** from the command palette.
 - Run **Open local graph** to explore a note. Adjust **Link depth** and **Link direction** in the sidebar.
 - Search and filter notes. Manage exclusions and color groups in plugin settings.
@@ -99,7 +105,7 @@ supported. The plugin opens in English by default. To switch to Simplified Chine
 open **Settings → See the Forest Atlas → Plugin language**, select the language,
 then disable and re-enable the plugin. Your note titles and folder names stay in their original language.
 
-Plugin **2.2.2** bundles signed **Atlas 1.4.0 / Network API v2**.
+Plugin **2.3.0** bundles signed **Atlas 1.4.0 / Network API v2**.
 Find [See the Forest Atlas in the community directory](https://community.obsidian.md/plugins/seetheforest-atlas).
 Check the version shown there when updating.
 

@@ -50,7 +50,9 @@ const assets = {
 const demo = process.argv[2] === "--capture-stills";
 const contents = `import {AtlasRuntime} from './src/atlas-adapter';
 import {setTitleVisibility} from './src/title-layer';
+import {applyThemeToElements} from './src/themes';
 window.toggleTitles=show=>setTitleVisibility(document.getElementById("stage"),show);
+window.setGraphTheme=theme=>applyThemeToElements(theme,[document.getElementById("stage")],document);
 import {networkFixture} from './tests/fixtures/${demo ? "demo-network" : "network"}';
 // Obsidian provides owner-window element factories in desktop and popout views.
 window.createEl=tag=>document.createElement(tag);
@@ -411,6 +413,16 @@ async function verifyInteractions() {
     assert.ok(await share.getByText("Add photo").isVisible());
     await share.getByRole("button", { name: "Close", exact: true }).click();
     assert.equal(await page.locator("canvas").count(), 1);
+    await page.evaluate(() => window.setGraphTheme("mist-paper"));
+    await shareButton.click();
+    await share.getByText("PNG · 1500 × 1050").waitFor({timeout: 15000});
+    assert.deepEqual(
+      await photo.evaluate(c => [...c.getContext("2d").getImageData(0, 0, 1, 1).data]),
+      [255, 253, 248, 255],
+    );
+    await page.screenshot({path: path.join(output, viewport.width + "-mist-paper-share.png")});
+    await share.getByRole("button", { name: "Close", exact: true }).click();
+    await page.evaluate(() => window.setGraphTheme("obsidian"));
     await page.locator('[data-physics-node="note:14"]').focus();
     await page.keyboard.press("Enter");
     await page.waitForSelector(".atlas-inspector");

@@ -1,6 +1,6 @@
 {
   "name": "seetheforest-obsidian-plugin",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -21,6 +21,10 @@
     "verify:review-inputs": "node scripts/verify-review-inputs.mjs",
     "verify:installed-runtime": "node scripts/verify-installed-runtime.mjs",
     "verify:network-browser": "node scripts/verify-network-browser.mjs",
+    "verify:test-vault": "node scripts/verify-test-vault.mjs",
+    "install:test-vault": "node scripts/install-test-vault.mjs",
+    "version:sync": "node scripts/sync-version.mjs",
+    "verify:release-ready": "node scripts/prepare-release.mjs",
     "package": "npm run build && npm run verify:package && node scripts/package.mjs"
   },
   "dependencies": {

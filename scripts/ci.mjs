@@ -51,9 +51,20 @@ async function snapshot(relative) {
 }
 let npm;
 async function npmPath() {
-  const candidates = [process.env.npm_execpath,
+  const pathKey = Object.keys(process.env).find((k) => k.toLowerCase() === "path");
+  const pathDirs = (pathKey ? process.env[pathKey] ?? "" : "")
+    .split(path.delimiter)
+    .filter(Boolean);
+  const candidates = [
+    process.env.npm_execpath,
     path.join(path.dirname(process.execPath), "node_modules/npm/bin/npm-cli.js"),
-    path.resolve(path.dirname(process.execPath), "../lib/node_modules/npm/bin/npm-cli.js")];
+    path.resolve(path.dirname(process.execPath), "../lib/node_modules/npm/bin/npm-cli.js"),
+    process.env.APPDATA ? path.join(process.env.APPDATA, "npm/node_modules/npm/bin/npm-cli.js") : "",
+    ...pathDirs.flatMap((dir) => [
+      path.join(dir, "node_modules/npm/bin/npm-cli.js"),
+      path.resolve(dir, "../lib/node_modules/npm/bin/npm-cli.js"),
+    ]),
+  ];
   for (const file of candidates.filter(Boolean)) {
     try { await access(file); return file; } catch { /* next Node distribution layout */ }
   }
@@ -91,7 +102,7 @@ try {
     } catch { /* exported source: hashes, not a guessed parent-repository commit */ }
   });
   await phase("snapshot", async () => {
-    for (const entry of ["src", "scripts", "tests", ".github", ".gitignore", ".gitattributes", "README.md", "package.json", "package-lock.json", "tsconfig.json", "eslint.config.mjs", "eslint.source.config.mjs", "manifest.json", "versions.json", "styles.css", "LICENSE", "LICENSE-SCOPE.txt", "ATLAS-RUNTIME-PERMISSION.txt", "vendor/atlas.lock.json"])
+    for (const entry of ["src", "scripts", "tests", ".github", ".gitignore", ".gitattributes", "README.md", "README.zh-CN.md", "package.json", "package-lock.json", "tsconfig.json", "eslint.config.mjs", "eslint.source.config.mjs", "manifest.json", "versions.json", "styles.css", "LICENSE", "LICENSE-SCOPE.txt", "ATLAS-RUNTIME-PERMISSION.txt", "vendor/atlas.lock.json"])
       await snapshot(entry);
     if (mode === "source") {
       const read = async (file) => JSON.parse(await readFile(path.join(workspace, file), "utf8"));

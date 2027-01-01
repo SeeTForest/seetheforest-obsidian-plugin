@@ -1,4 +1,5 @@
 import { t, nodeCount, linkCount } from "./i18n";
+import { STATIC_EXPORT_PALETTES, type ExportPalette } from "./themes";
 export type Create = <K extends keyof HTMLElementTagNameMap>(tag: K) => HTMLElementTagNameMap[K];
 export interface Card {
   title: string;
@@ -47,27 +48,27 @@ export function cardDetail(source: Pick<ShareSource, "nodes" | "edges">, card: C
 export function paintShare(
   image: HTMLCanvasElement, surface: HTMLCanvasElement,
   card: Card | undefined, detail: string,
+  palette: ExportPalette = STATIC_EXPORT_PALETTES.obsidian,
 ) {
   image.width = 1500;
   image.height = card ? 1240 : 1050;
   const ctx = image.getContext("2d")!;
-  ctx.fillStyle = "#090d12";
+  ctx.fillStyle = palette.ground;
   ctx.fillRect(0, 0, image.width, image.height);
   ctx.drawImage(surface, 0, 0, 1500, 1050);
   if (!card) return;
-  const gold = "#e0c589";
   const font = '"Microsoft YaHei", "PingFang SC", sans-serif';
-  ctx.fillStyle = "#273341";
+  ctx.fillStyle = palette.divider;
   ctx.fillRect(72, 1050, 1356, 2);
-  ctx.fillStyle = gold;
+  ctx.fillStyle = palette.accent;
   ctx.fillRect(72, 1050, 72, 2);
-  ctx.fillStyle = "#e2e7ea";
+  ctx.fillStyle = palette.ink;
   ctx.font = "600 44px " + font;
   ctx.fillText(card.title.trim() || t("My knowledge graph"), 72, detail ? 1135 : 1160, 870);
   ctx.font = "29px " + font;
-  ctx.fillStyle = "#a9bdcd";
+  ctx.fillStyle = palette.muted;
   ctx.fillText(detail, 72, 1190, 830);
   ctx.textAlign = "right";
-  ctx.fillStyle = gold;
+  ctx.fillStyle = palette.accent;
   ctx.fillText(card.signature.trim(), 1428, detail ? 1190 : 1158, 450);
 }

@@ -1,5 +1,45 @@
 # 插件本地验证脚本与按需 CI
 
+## 当前标准 CI/CD 与 Obsidian 商店发版作业流
+
+本仓库采用**本地隔离脚本优先、GitHub Actions 仅作薄调用与来源证明（Provenance Attestation）**的双层 CI/CD 架构，远端发行仓库为 `SeeTForest/seetheforest-obsidian-plugin`：
+
+1. **同步四文件版本号**（仅在发新版时执行；自动同步 `manifest.json`、`package.json`、`package-lock.json` 根与 `packages[""]`、`versions.json`，并运行 `checkContract` 校验）：
+   ```sh
+   npm run version:sync -- <x.y.z>
+   ```
+   随后按提示同步更新 `README.md`（纯英文、禁含汉字）与 `README.zh-CN.md` 中的版本号说明。
+2. **本地开发与浏览器回归**：
+   ```sh
+   npm run verify:review-inputs
+   npm run ci:source
+   npm run ci:full
+   npm run verify:network-browser
+   ```
+3. **固定人工测试库（`test-vaults/AtlasPlugin-Test`）安全实装与验收**：
+   先在 Obsidian 中关闭该测试库（或禁用插件），再从通过的 `ci:full` 回执安装三文件（自动备份旧三文件到 `artifacts/validation/vault-installs/`，绝不触碰 `data.json` 与笔记）：
+   ```sh
+   npm run install:test-vault -- artifacts/validation/ci/full-XXXXXX/receipt.json --confirm-vault-closed
+   npm run verify:test-vault -- artifacts/validation/ci/full-XXXXXX/receipt.json
+   ```
+4. **提交干净源码并生成正式发行回执**：
+   所有代码与文档提交后（确保 `git status --porcelain` 为空），在**干净 HEAD** 上重新执行一次 `npm run ci:full`，再运行发版前离线预检门禁：
+   ```sh
+   npm run ci:full
+   npm run verify:release-ready -- artifacts/validation/ci/full-YYYYYY
+   ```
+   `verify:release-ready` 会在打 Tag 与发 Release **之前**强制核对：回执全部 13 个阶段通过、`source.dirty === false`、`source.commit === HEAD`、三文件哈希与无泄漏检查通过、Tag 未被其他提交占用，并输出精确的打标与发布命令。
+5. **推送源码与精确版本 Tag，发布三文件 GitHub Release**：
+   - **Tag 命名硬约束**：必须与 `manifest.json.version` 完全一致（例如 `2.3.0`，**禁止带 `v` 前缀**）。
+   - **Release 资产硬约束**：**只能上传三个独立运行文件**（`<ci-run>/workspace/dist/seetheforest-atlas/` 下的 `main.js`、`manifest.json`、`styles.css`）。**切勿把 `.zip` 一并传到 GitHub Release**，否则 `verify-release.mjs` 与 `release-provenance.yml` 的精确三资产断言（`release.assets.length === 3`）会拒绝签发来源证明。
+   - **自动 CI 与 OIDC 签名证明**：
+     - 推送 `main` 自动触发 `.github/workflows/source-ci.yml`（Ubuntu + Windows Node 24 源码契约与单测矩阵）。
+     - 发布正式 GitHub Release 自动触发 `.github/workflows/release-provenance.yml`：远端在 Tag 上独立运行 `npm run ci:full` + `node scripts/verify-release.mjs`，比对重建三文件与已发布 Release 资产的 SHA-256 完全一致后，由独立无代码权限的 `attest` Job 通过 GitHub OIDC 签发三文件的构建来源证明（可用 `gh attestation verify main.js --repo SeeTForest/seetheforest-obsidian-plugin` 核验）。
+6. **Obsidian 官方社区插件市场同步**：
+   本插件已在社区目录公开收录（ID: `seetheforest-atlas`）。常规版本更新无需重新向 `obsidian-releases` 提首次收录 PR：客户端与社区目录会自动读取本仓库最新正式 GitHub Release（按 `manifest.json` 与 `versions.json` 匹配最低 Obsidian 版本）；若目录页面有缓存延迟，可在官方社区管理后台点击 **Check for new releases**（或使用 **Review branch** 预检 / **Request review**）。
+
+---
+
 ## 星图图片与游戏实录
 
 `npm run verify:network-browser` 使用本机 Edge（可通过 `CHROMIUM_PATH` 指定 Chromium），

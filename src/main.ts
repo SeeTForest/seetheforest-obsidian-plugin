@@ -31,6 +31,14 @@ import {
   type Target,
 } from "./graph";
 import { normalizeSettings, DEFAULTS, type Settings } from "./settings";
+import {
+  THEME_OPTIONS,
+  applyThemeToElements,
+  getThemeOption,
+  normalizeThemePreference,
+  type ThemePreference,
+} from "./themes";
+import { createThemeSwitcher, type ThemeSwitcherHandle } from "./theme-switcher";
 import { compileSearch, searchNeedsText } from "./search";
 import { readSnapshot, type EntryCache } from "./vault-adapter";
 import { LatestJob } from "./scheduler";
@@ -169,6 +177,11 @@ export default class ForestPlugin extends Plugin {
         if (file) this.views().forEach((view) => view.follow(file.path));
       }),
     );
+    this.registerEvent(
+      this.app.workspace.on("css-change", () => {
+        this.applyTheme();
+      }),
+    );
     try {
       await this.runtime.load();
       if (!this.alive) return;
@@ -212,6 +225,16 @@ export default class ForestPlugin extends Plugin {
       .getLeavesOfType(VIEW)
       .map((leaf) => leaf.view)
       .filter((view): view is ForestView => view instanceof ForestView);
+  }
+  applyTheme(): void {
+    this.views().forEach((view) => view.applyTheme());
+  }
+  async setTheme(theme: ThemePreference): Promise<void> {
+    const next = normalizeThemePreference(theme);
+    const changed = this.settings.theme !== next;
+    this.settings.theme = next;
+    this.applyTheme();
+    if (changed) await this.persist();
   }
   private needsText(views = this.views()): boolean {
     return views.some((view) => view.needsText()) ||
@@ -306,6 +329,7 @@ class ForestView extends ItemView {
   private reader?: WorkspaceLeaf;
   private layoutAbort?: AbortController;
   private loading?: LoadingStatus;
+  private themeSwitcher?: ThemeSwitcherHandle;
   constructor(
     leaf: WorkspaceLeaf,
     private plugin: ForestPlugin,
@@ -370,6 +394,18 @@ class ForestView extends ItemView {
     search.setAttribute("aria-label", t("Filter notes"));
     this.registerDomEvent(search, "input", () => {
       this.updateOptions({ query: search.value });
+    });
+    this.themeSwitcher = createThemeSwitcher(tools, {
+      getValue: () => this.plugin.settings.theme,
+      onSelect: (next) => {
+        void this.plugin.setTheme(next);
+      },
+      registerDomEvent: (target, type, callback) => {
+        this.registerDomEvent(target, type, callback);
+      },
+      registerDocumentPointerDown: (doc, callback) => {
+        this.registerDomEvent(doc, "pointerdown", callback);
+      },
     });
     const retry = tools.createEl("button", {
       cls: "stf-refresh",
@@ -514,10 +550,27 @@ class ForestView extends ItemView {
     const frame = workspace.createDiv({ cls: "stf-atlas-frame" });
     this.stage = frame.createDiv({ cls: "stf-atlas-host" });
     this.loading = new LoadingStatus(frame, this.status);
+    this.applyTheme();
     if (!this.plugin.index && this.plugin.ready) this.plugin.job?.request(0);
     this.refresh();
   }
+  applyTheme(): void {
+    const doc = this.contentEl.ownerDocument ?? null;
+    const resolved = applyThemeToElements(
+      this.plugin.settings.theme,
+      [this.contentEl, this.stage],
+      doc,
+    );
+    const activeSwatch =
+      resolved.adaptive?.swatch ??
+      (resolved.skin !== "adaptive"
+        ? getThemeOption(resolved.skin).swatch
+        : undefined);
+    this.themeSwitcher?.sync(activeSwatch);
+  }
   async onClose(): Promise<void> {
+    this.themeSwitcher?.close();
+    this.themeSwitcher = undefined;
     this.release();
     this.plugin.closePanel(this);
     this.syncControls = [];
@@ -891,6 +944,23 @@ class ForestSettings extends PluginSettingTab {
         },
       },
       {
+        name: t("Graph theme"),
+        desc: t("Default theme for graph panels and exports. You can also switch themes from the graph toolbar."),
+        render: (row) => {
+          const options = Object.fromEntries(
+            THEME_OPTIONS.map((item) => [item.id, item.label()]),
+          );
+          row.addDropdown((dropdown) =>
+            dropdown
+              .addOptions(options)
+              .setValue(this.plugin.settings.theme)
+              .onChange(async (value) => {
+                await this.plugin.setTheme(normalizeThemePreference(value));
+              }),
+          );
+        },
+      },
+      {
         name: t("Privacy and offline use"),
         desc: t("Atlas reads notes only on this device. See the plugin README for a comparison with the built-in graph."),
         render: () => {},
@@ -975,6 +1045,7 @@ class ForestSettings extends PluginSettingTab {
           row.addButton((button) =>
             button.setButtonText(t("Reset")).onClick(async () => {
               this.plugin.settings = normalizeSettings({ ...DEFAULTS, language: this.plugin.settings.language });
+              this.plugin.applyTheme();
               await this.plugin.persist();
               this.plugin.refresh();
               this.refreshSettings();

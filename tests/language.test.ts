@@ -14,7 +14,8 @@ test("English controls in the directory match the default plugin labels", async 
     "Share graph", "Profile card", "Add photo", "Show key note titles", "Review titles",
     "Copy image", "Copy demo link", "Save PNG", "Show links", "Show Atlas credit", "Filters & notes",
     "Open note", "Black Hole", "Urchin", "Restore stars", "Explore", "Enable sound",
-    "Play muted", "Record 8s", "Save clip", "Clear graph cache", "Plugin language",
+    "Play muted", "Record 8s", "Save clip", "Clear graph cache", "Plugin language", "Graph theme",
+    "Follow light/dark", "Match Obsidian theme", "Mist paper",
   ] as const) {
     assert.ok(readme.includes(label), label);
     assert.equal(t(label), label);

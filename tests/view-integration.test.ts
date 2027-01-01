@@ -904,3 +904,86 @@ test("note rows distinguish duplicate titles by path, preserve navigation and sh
     f.plugin.onunload();
   }
 });
+
+test("toolbar theme switcher, settings dropdown and css-change sync panels without re-indexing or re-solving layout", async () => {
+  const workspaceEvents = new Map<string, () => void>();
+  const f = await fixture({
+    modernSettings: true,
+    beforeLoad(plugin) {
+      plugin.app.workspace.on = (name: string, cb: () => void) => {
+        workspaceEvents.set(name, cb);
+        return {};
+      };
+    },
+  });
+  try {
+    let prepares = 0;
+    f.plugin.runtime.prepare = () => {
+      prepares++;
+      return new Promise(() => {});
+    };
+    const a = await f.view();
+    const b = await f.view({ local: true, centerPath: "A.md" });
+    const stageA = a.contentEl.find((el: ElementDouble) => el.cls === "stf-atlas-host")!;
+    const stageB = b.contentEl.find((el: ElementDouble) => el.cls === "stf-atlas-host")!;
+    assert.equal(stageA.attributes["data-stf-theme"], "auto");
+    assert.equal(stageA.attributes["data-stf-skin"], "obsidian");
+    assert.equal(stageB.attributes["data-stf-skin"], "obsidian");
+
+    const initialPrepares = prepares;
+    const signalA = a.layoutAbort.signal;
+    a.mounted = {
+      update() {
+        assert.fail("Theme switch must not rebuild or update Atlas data");
+      },
+      dispose() {},
+    };
+
+    const trigger = a.contentEl.find(
+      (el: ElementDouble) => el.cls === "stf-theme-switcher__trigger",
+    )!;
+    const menu = a.contentEl.find(
+      (el: ElementDouble) => el.cls === "stf-theme-switcher__menu",
+    )!;
+    assert.equal(menu.hidden, true);
+    trigger.events.get("click")!();
+    assert.equal(menu.hidden, false);
+    assert.equal(trigger.attributes["aria-expanded"], "true");
+
+    const deepSkyOption = menu.find(
+      (el: ElementDouble) => el.attributes["data-theme-option"] === "deep-sky",
+    )!;
+    deepSkyOption.events.get("click")!();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    assert.equal(menu.hidden, true);
+    assert.equal(f.plugin.settings.theme, "deep-sky");
+    assert.equal((f.plugin.saved.at(-1) as any).settings.theme, "deep-sky");
+    assert.ok((f.plugin.saved.at(-1) as any).identities["A.md"]);
+    assert.equal(stageA.attributes["data-stf-skin"], "deep-sky");
+    assert.equal(stageB.attributes["data-stf-skin"], "deep-sky");
+    assert.equal(prepares, initialPrepares);
+    assert.equal(signalA.aborted, false);
+    assert.equal(f.reads.length, 0);
+
+    f.plugin.settingTab.update();
+    const settingPicker = f.plugin.settingTab.containerEl.settings.get("Graph theme")!;
+    assert.equal(settingPicker.value, "deep-sky");
+    await settingPicker.change("xuan-paper");
+    assert.equal(stageA.attributes["data-stf-skin"], "xuan-paper");
+    assert.equal(stageA.attributes["data-stf-scheme"], "light");
+    assert.equal(stageB.attributes["data-stf-skin"], "xuan-paper");
+
+    await settingPicker.change("auto");
+    const lightBody = { classList: { contains: (cls: string) => cls === "theme-light" } };
+    (a.contentEl as any).ownerDocument = { body: lightBody };
+    (b.contentEl as any).ownerDocument = { body: lightBody };
+    workspaceEvents.get("css-change")!();
+    assert.equal(stageA.attributes["data-stf-skin"], "mist-paper");
+    assert.equal(stageA.attributes["data-stf-scheme"], "light");
+    assert.equal(stageB.attributes["data-stf-skin"], "mist-paper");
+    assert.equal(prepares, initialPrepares);
+  } finally {
+    f.plugin.onunload();
+  }
+});

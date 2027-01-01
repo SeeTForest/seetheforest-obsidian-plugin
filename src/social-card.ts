@@ -1,5 +1,6 @@
 import { t } from "./i18n";
 import type { NoteHighlight } from "./share";
+import { STATIC_EXPORT_PALETTES, type ExportPalette } from "./themes";
 
 export interface SocialCard {
   portrait: boolean;
@@ -17,13 +18,24 @@ export interface SocialCard {
 
 // Enlarge compact constellations only when the outer padding is empty.
 // Keep all points and their glow inside the fixed 10:7 photo area.
-export function cardScale(surface: HTMLCanvasElement) {
+export function cardScale(
+  surface: HTMLCanvasElement,
+  groundRgb?: readonly [number, number, number],
+) {
   const { width, height } = surface;
   const pixels = surface.getContext("2d")!.getImageData(0, 0, width, height).data;
   let extent = 0;
   for (let y = 0, i = 0; y < height; y++) {
     for (let x = 0; x < width; x++, i += 4) {
-      if (pixels[i]! < 25 && pixels[i+1]! < 29 && pixels[i+2]! < 34) continue;
+      if (groundRgb) {
+        if (
+          Math.abs(pixels[i]! - groundRgb[0]) < 16 &&
+          Math.abs(pixels[i + 1]! - groundRgb[1]) < 16 &&
+          Math.abs(pixels[i + 2]! - groundRgb[2]) < 16
+        ) continue;
+      } else if (pixels[i]! < 25 && pixels[i+1]! < 29 && pixels[i+2]! < 34) {
+        continue;
+      }
       extent = Math.max(extent, Math.abs(2 * x / width - 1), Math.abs(2 * y / height - 1));
     }
   }
@@ -39,27 +51,31 @@ export function topicLabels(input: string) {
   return input.split(/[,，、\n]/).map(t => t.trim()).filter(Boolean).slice(0, 3);
 }
 
-const gold = "#e6c78b";
-const white = "#eef2f5";
-const muted = "#a9bdcd";
 const font = '"Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif';
 
-function drawAvatar(ctx: CanvasRenderingContext2D, card: SocialCard, cx: number, cy: number, radius: number) {
+function drawAvatar(
+  ctx: CanvasRenderingContext2D,
+  card: SocialCard,
+  cx: number,
+  cy: number,
+  radius: number,
+  palette: ExportPalette,
+) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, radius + 9, 0, Math.PI * 2);
   ctx.lineWidth = 4;
-  ctx.strokeStyle = gold;
+  ctx.strokeStyle = palette.cardAccent;
   ctx.shadowBlur = 30;
-  ctx.shadowColor = "#e6c78b55";
+  ctx.shadowColor = palette.cardAccentGlow;
   ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.clip();
   const bg = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
-  bg.addColorStop(0, "#304154");
-  bg.addColorStop(1, "#101820");
+  bg.addColorStop(0, palette.avatarStart);
+  bg.addColorStop(1, palette.avatarEnd);
   ctx.fillStyle = bg;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
   if (card.avatar) {
@@ -70,13 +86,20 @@ function drawAvatar(ctx: CanvasRenderingContext2D, card: SocialCard, cx: number,
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "600 " + radius + "px " + font;
-    ctx.fillStyle = gold;
+    ctx.fillStyle = palette.cardAccent;
     ctx.fillText(initial, cx, cy, radius * 1.45);
   }
   ctx.restore();
 }
 
-function drawTopics(ctx: CanvasRenderingContext2D, topics: string, x: number, y: number, available: number) {
+function drawTopics(
+  ctx: CanvasRenderingContext2D,
+  topics: string,
+  x: number,
+  y: number,
+  available: number,
+  palette: ExportPalette,
+) {
   const labels = topicLabels(topics);
   if (!labels.length) return;
   ctx.font = "500 30px " + font;
@@ -88,19 +111,27 @@ function drawTopics(ctx: CanvasRenderingContext2D, topics: string, x: number, y:
     const width = 44 + (widths[index]! - 44) * scale;
     ctx.beginPath();
     ctx.roundRect(x, y, width, 58, 29);
-    ctx.fillStyle = "#141e29";
+    ctx.fillStyle = palette.pillBg;
     ctx.fill();
-    ctx.strokeStyle = "#2c3e50";
+    ctx.strokeStyle = palette.pillBorder;
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = "#d6e1eb";
+    ctx.fillStyle = palette.pillInk;
     ctx.fillText(label, x + 18, y + 39, width - 36);
     x += width + 14;
   }
 }
 
 // The export stage and the Atlas world both have a 10:7 aspect ratio.
-function drawHighlights(ctx: CanvasRenderingContext2D, labels: NoteHighlight[], left: number, top: number, width: number, scale: number) {
+function drawHighlights(
+  ctx: CanvasRenderingContext2D,
+  labels: NoteHighlight[],
+  left: number,
+  top: number,
+  width: number,
+  scale: number,
+  palette: ExportPalette,
+) {
   const anchors = labels.filter(p => p.title.trim()).map(p => ({
     x: left + (.5 + (p.x - 500) * scale / 1000) * width,
     y: top + (.35 + (p.y - 350) * scale / 1000) * width, title: p.title.trim(),
@@ -125,18 +156,18 @@ function drawHighlights(ctx: CanvasRenderingContext2D, labels: NoteHighlight[], 
       !anchors.some(p => p.x > x - 14 && p.x < x + w + 14 && p.y > y - 14 && p.y < y + 70));
     if (!placement) continue;
     const { x, y } = placement;
-    ctx.strokeStyle = gold;
+    ctx.strokeStyle = palette.cardAccent;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(anchor.x, anchor.y, 13, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = "#101923eb";
+    ctx.fillStyle = palette.tagBg;
     ctx.beginPath();
     ctx.roundRect(x, y, w, 56, 12);
     ctx.fill();
-    ctx.strokeStyle = "#364555";
+    ctx.strokeStyle = palette.tagBorder;
     ctx.stroke();
-    ctx.fillStyle = white;
+    ctx.fillStyle = palette.cardInk;
     ctx.fillText(text, x + 16, y + 39);
     used.push({ x, y, w });
   }
@@ -144,7 +175,13 @@ function drawHighlights(ctx: CanvasRenderingContext2D, labels: NoteHighlight[], 
 }
 
 // Keep the mark below the graph, separate from the owner's gold contact line.
-function drawCredit(ctx: CanvasRenderingContext2D, card: SocialCard, right: number, center: number) {
+function drawCredit(
+  ctx: CanvasRenderingContext2D,
+  card: SocialCard,
+  right: number,
+  center: number,
+  palette: ExportPalette,
+) {
   const name = "See the Forest Atlas";
   const source = t("Obsidian → Community plugins");
   const titleFont = "600 28px " + font;
@@ -155,18 +192,30 @@ function drawCredit(ctx: CanvasRenderingContext2D, card: SocialCard, right: numb
   const width = Math.min(400, Math.ceil(Math.max(nameWidth, ctx.measureText(source).width)));
   const x = right - width;
   if (card.logo) {
-    ctx.drawImage(card.logo, x - 108, center - 54, 108, 108);
+    if (palette.scheme === "light") {
+      ctx.save();
+      ctx.filter = "brightness(0.58) saturate(1.25) contrast(1.12)";
+      ctx.drawImage(card.logo, x - 108, center - 54, 108, 108);
+      ctx.restore();
+    } else {
+      ctx.drawImage(card.logo, x - 108, center - 54, 108, 108);
+    }
   }
-  ctx.fillStyle = "#91a5b7";
+  ctx.fillStyle = palette.creditMuted;
   ctx.fillText(source, x, center + 27, width);
   ctx.font = titleFont;
-  ctx.fillStyle = "#c8d3dd";
+  ctx.fillStyle = palette.creditTitle;
   ctx.fillText(name, x, center - 6, width);
 }
 
 // Composite only the captured star layer and the details visible in the editor.
 export function paintSocialCard(
-  image: HTMLCanvasElement, surface: HTMLCanvasElement, card: SocialCard, detail: string, scale: number,
+  image: HTMLCanvasElement,
+  surface: HTMLCanvasElement,
+  card: SocialCard,
+  detail: string,
+  scale: number,
+  palette: ExportPalette = STATIC_EXPORT_PALETTES.obsidian,
 ) {
   const tall = card.portrait;
   const w = tall ? 1500 : 1920;
@@ -175,7 +224,7 @@ export function paintSocialCard(
   if (image.height !== h) image.height = h;
   const ctx = image.getContext("2d")!;
   ctx.save();
-  ctx.fillStyle = "#090d12";
+  ctx.fillStyle = palette.ground;
   ctx.fillRect(0, 0, w, h);
   ctx.imageSmoothingQuality = "high";
   const graphWidth = tall ? 1410 : 1120;
@@ -183,41 +232,41 @@ export function paintSocialCard(
   const sw = surface.width / scale, sh = surface.height / scale;
   ctx.drawImage(surface, (surface.width - sw) / 2, (surface.height - sh) / 2, sw, sh,
     left, top, graphWidth, graphWidth * 0.7);
-  const visible = drawHighlights(ctx, card.highlights, left, top, graphWidth, scale);
-  ctx.strokeStyle = "#293846";
+  const visible = drawHighlights(ctx, card.highlights, left, top, graphWidth, scale, palette);
+  ctx.strokeStyle = palette.cardBorder;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(38, 38, w - 76, h - 76, 30);
   ctx.stroke();
-  ctx.fillStyle = "#253341";
+  ctx.fillStyle = palette.cardRule;
   if (tall) ctx.fillRect(108, 532, w - 216, 2);
   else ctx.fillRect(741, 104, 2, h - 208);
   const x = tall ? 575 : 110;
   const max = tall ? 818 : 565;
   const heading = tall ? 144 : 111;
-  ctx.fillStyle = gold;
+  ctx.fillStyle = palette.cardAccent;
   ctx.fillRect(x, heading - 10, 54, 3);
   ctx.font = "600 21px " + font;
   ctx.fillText(t("PERSONAL KNOWLEDGE CARD"), x + 74, heading);
-  drawAvatar(ctx, card, tall ? 314 : 343, tall ? 286 : 371, tall ? 201 : 219);
-  ctx.fillStyle = white;
+  drawAvatar(ctx, card, tall ? 314 : 343, tall ? 286 : 371, tall ? 201 : 219, palette);
+  ctx.fillStyle = palette.cardInk;
   ctx.font = "700 " + (tall ? 75 : 66) + "px " + font;
   ctx.fillText(card.name.trim() || t("My knowledge card"), x, tall ? 250 : 685, max);
-  drawTopics(ctx, card.topics, x, tall ? 300 : 722, max);
-  ctx.fillStyle = muted;
+  drawTopics(ctx, card.topics, x, tall ? 300 : 722, max, palette);
+  ctx.fillStyle = palette.muted;
   ctx.font = "30px " + font;
   if (detail) ctx.fillText(detail, x, tall ? 428 : 843, max);
   const bottom = tall ? 1744 : 886;
-  ctx.fillStyle = "#253341";
+  ctx.fillStyle = palette.cardRule;
   ctx.fillRect(110, bottom, tall ? w - 220 : max, 2);
-  ctx.fillStyle = gold;
+  ctx.fillStyle = palette.cardAccent;
   ctx.fillRect(110, bottom, 68, 3);
   ctx.font = "500 " + (tall ? 42 : 32) + "px " + font;
   const contact = card.contact.trim();
   // Long contacts retain the full original width, with the credit on a separate row.
   const stacked = tall && card.credit && ctx.measureText(contact).width > 740;
   if (contact) ctx.fillText(contact, 110, bottom + (stacked ? 69 : tall ? 105 : 83), tall ? 1280 : max);
-  if (card.credit) drawCredit(ctx, card, w - 110, stacked ? 1890 : tall ? 1833 : 980);
+  if (card.credit) drawCredit(ctx, card, w - 110, stacked ? 1890 : tall ? 1833 : 980, palette);
   ctx.restore();
   return visible;
 }

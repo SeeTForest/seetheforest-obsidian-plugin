@@ -1,5 +1,6 @@
 import { t } from "./i18n";
 import type { Create } from "./share";
+import { resolveExportPalette, type ExportPalette } from "./themes";
 
 // Desktop Chromium exposes this API on window. Retain alpha while reading
 // WebGL frames after swap. A video element can flatten them onto black.
@@ -29,18 +30,23 @@ export function starFrames(canvas: HTMLCanvasElement) {
   }
 }
 
-export function composite(ctx: CanvasRenderingContext2D, frame: VideoFrame) {
+export function composite(
+  ctx: CanvasRenderingContext2D,
+  frame: VideoFrame,
+  ground = "#090d12",
+) {
   const { width, height } = ctx.canvas;
-  ctx.fillStyle = "#090d12";
+  ctx.fillStyle = ground;
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(frame, 0, 0, width, height);
 }
 
 export async function captureFrame(
   host: HTMLElement, create: Create, mount: (stage: HTMLElement) => () => void,
-  signal: AbortSignal,
+  signal: AbortSignal, palette: ExportPalette = resolveExportPalette(host),
 ): Promise<HTMLCanvasElement> {
   const owner = host.ownerDocument.defaultView!;
+  const [bgR, bgG, bgB] = palette.groundRgb;
   const stage = create("div");
   stage.className = "stf-share-render";
   stage.inert = true;
@@ -63,10 +69,16 @@ export async function captureFrame(
       if (!value) return failure();
       try {
         if (!stage.querySelector('[data-physics-ready="true"] canvas.pixi-graph__surface')) continue;
-        composite(ctx, value);
+        composite(ctx, value, palette.ground);
         const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
         for (let i = 0; i < pixels.length; i += 4)
-          if (Math.max(pixels[i]!, pixels[i + 1]!, pixels[i + 2]!) > 36) return success();
+          if (
+            Math.max(
+              Math.abs(pixels[i]! - bgR),
+              Math.abs(pixels[i + 1]! - bgG),
+              Math.abs(pixels[i + 2]! - bgB),
+            ) > 18
+          ) return success();
       } finally { value.close(); }
     }
   }

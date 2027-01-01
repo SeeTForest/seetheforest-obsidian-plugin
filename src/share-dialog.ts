@@ -3,6 +3,7 @@ import { captureFrame } from "./share-frame";
 import { cardDetail, paintShare, type Create, type ShareSource } from "./share";
 import { socialEditor } from "./social-editor";
 import { cardScale, paintSocialCard } from "./social-card";
+import { resolveExportPalette } from "./themes";
 
 export function openShare(root: HTMLElement, create: Create, source: ShareSource | Blob, onClose: () => void) {
   const owner = root.ownerDocument.defaultView!;
@@ -113,6 +114,7 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
     status.textContent = t("Game clip · ") + source.type.split("/")[1]?.toUpperCase();
   } else {
     const today = new Date();
+    const exportPalette = resolveExportPalette(root);
     const originalNote = note.textContent;
     const modes = create("div");
     modes.className = "stf-share-options";
@@ -197,10 +199,10 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
           status.textContent = t("Loading photo…");
           return;
         }
-        const scale = scales.get(surface) ?? cardScale(surface);
+        const scale = scales.get(surface) ?? cardScale(surface, exportPalette.groundRgb);
         scales.set(surface, scale);
-        editor.showCount(paintSocialCard(image, surface, editor.card, detail, scale));
-      } else paintShare(image, surface, card.checked ? values : undefined, detail);
+        editor.showCount(paintSocialCard(image, surface, editor.card, detail, scale, exportPalette));
+      } else paintShare(image, surface, card.checked ? values : undefined, detail, exportPalette);
       image.hidden = false;
       status.textContent = "PNG · " + image.width + " × " + image.height;
       save.disabled = copy.disabled = false;
@@ -215,7 +217,7 @@ export function openShare(root: HTMLElement, create: Create, source: ShareSource
       save.disabled = copy.disabled = true;
       status.textContent = t("Drawing the full graph…");
       const task = pending = new AbortController();
-      void captureFrame(dialog, create, node => source.mount(node, visible), task.signal)
+      void captureFrame(dialog, create, node => source.mount(node, visible), task.signal, exportPalette)
         .then(result => {
           if (task.signal.aborted) return;
           frames.set(visible, result);

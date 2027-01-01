@@ -383,7 +383,10 @@ try {
         }
       }
       await page.setViewportSize({width:1280, height:800});
-      await page.evaluate(() => document.body.classList.add("theme-light"));
+      await page.evaluate(() => {
+        document.body.classList.add("theme-light");
+        window.handlers["css-change"]?.();
+      });
       await page.waitForTimeout(600);
       await page.screenshot({path:"artifacts/validation/workspace/light.png"});
       await page.evaluate(async () => {

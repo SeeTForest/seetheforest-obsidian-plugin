@@ -1,7 +1,9 @@
 import type { Language } from "./i18n";
 import type { FilterOptions } from "./graph";
+import { normalizeThemePreference, type ThemePreference } from "./themes";
 export interface Settings extends FilterOptions {
   language: Language;
+  theme: ThemePreference;
   cacheLayout: boolean;
   query: string;
   follow: boolean;
@@ -10,6 +12,7 @@ export interface Settings extends FilterOptions {
 }
 export const DEFAULTS: Settings = {
   language: "en",
+  theme: "auto",
   cacheLayout: true,
   query: "",
   tags: false,
@@ -42,6 +45,7 @@ export function normalizeSettings(input: unknown): Settings {
   ] as const)
     if (typeof source[key] === "boolean") result[key] = source[key];
   if (source.language === "zh") result.language = "zh";
+  result.theme = normalizeThemePreference(source.theme);
   if (typeof source.query === "string") result.query = source.query;
   if (typeof source.depth === "number" && Number.isFinite(source.depth))
     result.depth = Math.max(0, Math.min(20, Math.floor(source.depth)));

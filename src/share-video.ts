@@ -1,6 +1,7 @@
 import type { PlaySound } from "./play-sound";
 import type { Create } from "./share";
 import { composite, starFrames } from "./share-frame";
+import { resolveExportPalette } from "./themes";
 
 export function recordClip(
   canvasHost: HTMLElement, create: Create, sound: PlaySound | undefined,
@@ -36,6 +37,7 @@ export function recordClip(
   }
   async function start() {
     if (!source || doc.hidden) throw new Error();
+    const ground = resolveExportPalette(canvasHost).ground;
     const mimeType = ["video/mp4;codecs=avc1.42E01F,mp4a.40.2", "video/webm;codecs=vp8,opus", "video/webm"]
       .find(type => owner.MediaRecorder.isTypeSupported(type));
     if (!mimeType) throw new Error();
@@ -50,7 +52,7 @@ export function recordClip(
     frame.width = Math.floor(first.displayWidth * ratio / 2) * 2;
     frame.height = Math.floor(first.displayHeight * ratio / 2) * 2;
     const ctx = frame.getContext("2d")!;
-    try { composite(ctx, first); } finally { first.close(); }
+    try { composite(ctx, first, ground); } finally { first.close(); }
     if (finished) return;
     output = frame.captureStream(30);
     if (sound) for (const track of sound.record().getAudioTracks()) output.addTrack(track);
@@ -82,7 +84,7 @@ export function recordClip(
     while (!finished && !complete) {
       const { value } = await input.read();
       if (!value) return finish();
-      try { if (!finished) composite(ctx, value); } finally { value.close(); }
+      try { if (!finished) composite(ctx, value, ground); } finally { value.close(); }
     }
   }
   void start().catch(() => finish());

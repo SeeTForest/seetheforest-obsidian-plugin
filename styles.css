@@ -222,17 +222,269 @@
   --accent-active: var(--path-accent);
 }
 
-/* Mist paper follows the owning Obsidian window. Keep all tokens local. */
-.theme-light :is(.stf-view, .stf-atlas-host) {
+/* Shared light-paper optical tuning ported from the blog baseline. */
+.theme-light :is(.stf-view, .stf-atlas-host):is(:not([data-stf-skin]), [data-stf-theme="auto"]),
+:is(.stf-view, .stf-atlas-host)[data-stf-scheme="light"] {
   color-scheme: light;
+  --atlas-resting-star-enabled: 0;
+  --atlas-node-default-alpha: 0.78;
+  --atlas-node-canopy-alpha: 0.96;
+  --atlas-node-neighbor-alpha: 0.92;
+  --atlas-node-focus-alpha: 0.28;
+  --atlas-node-core-alpha: 0.4;
+  --atlas-canopy-core-alpha: 0.91;
+  --atlas-canopy-core-ratio: 0.33;
+  --atlas-canopy-halo-alpha: 0.08;
+  --atlas-moc-ring-alpha: 0.47;
+  --atlas-selected-halo-scale: 1.85;
+  --atlas-selected-halo-alpha: 0.1;
+  --atlas-selected-ring-alpha: 0.9;
+  --atlas-selected-ring-width: 0.8;
+  --atlas-context-halo-alpha: 0.055;
+  --atlas-context-ring-alpha: 0.38;
+  --atlas-active-edge-core-width: 0.9;
+  --atlas-active-edge-glow-alpha: 0.062;
+  --atlas-active-edge-glow-width: 2.7;
+}
+
+/* Deep sky: midnight observatory indigo, ice-silver constellation, warm amber orbit. */
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="deep-sky"] {
+  --graph-field-deep: #050a14;
+  --graph-field-base: #070e1a;
+  --graph-field-raised: #0b1424;
+  --bg-deepest: #050a14;
+  --bg-primary: #091120;
+  --bg-secondary: #0d182c;
+  --surface-control: rgb(11 20 36 / 97%);
+  --surface-panel: rgb(12 22 40 / 96%);
+  --surface-panel-strong: rgb(10 18 33 / 98.5%);
+  --material-surface-1: #0e192d;
+  --material-surface-2: #13223b;
+  --material-surface-3: #192c4a;
+  --material-surface-hover: #21375b;
+  --material-canopy: #adc6e2;
+  --material-platinum: #eaf1fa;
+  --text-primary: #eef3fa;
+  --text-secondary: #c5d4e6;
+  --text-muted: #89a0bc;
+  --text-faint: #647b98;
+  --accent-gold: #e8c27a;
+  --accent-gold-strong: #f0d399;
+  --accent-gold-soft: rgb(232 194 122 / 12.5%);
+  --line: rgb(172 201 235 / 11.5%);
+  --line-soft: rgb(172 201 235 / 8%);
+  --line-strong: rgb(172 201 235 / 19%);
+  --node-understory: #5b789b;
+  --node-note: #7699c0;
+  --node-canopy: #a8c4e2;
+  --node-featured: #bfd5ec;
+  --node-moc: #cedced;
+  --node-source: #526a86;
+  --node-core: #eef4fc;
+  --domain-ai: #79b6f2;
+  --domain-engineering: #6d9fd6;
+  --domain-learning: #84b0de;
+  --domain-health: #91b8d6;
+  --domain-overview: #9db4cf;
+  --domain-social: #a9b4c7;
+  --domain-humanities: #bfb3a3;
+  --domain-business: #c6b093;
+  --domain-finance: #cdb38c;
+  --edge-base: rgb(154 188 224 / 43%);
+  --edge-structure: rgb(188 214 242 / 55%);
+  --edge-hover: rgb(232 194 122 / 64%);
+  --edge-selected: rgb(232 194 122 / 72%);
+  --graph-label-primary: #a8bbd1;
+  --graph-label-secondary: #8da2bc;
+  --graph-label-muted: #6c829d;
+  --graph-label-focus: #e5eef9;
+  --node-label-strong: #d3e0ef;
+  --node-label-selected: #f6ecd7;
+  --node-label-stroke: #050a13;
+}
+
+/* Pine ink: celadon pine-soot dark stone, jade-silver stars, gilt bronze thread. */
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="pine-ink"] {
+  --graph-field-deep: #060b0b;
+  --graph-field-base: #091010;
+  --graph-field-raised: #0d1616;
+  --bg-deepest: #060b0b;
+  --bg-primary: #0a1212;
+  --bg-secondary: #0f1a1a;
+  --surface-control: rgb(13 22 22 / 97%);
+  --surface-panel: rgb(14 24 24 / 96%);
+  --surface-panel-strong: rgb(11 19 19 / 98.5%);
+  --material-surface-1: #101c1c;
+  --material-surface-2: #152424;
+  --material-surface-3: #1b2e2e;
+  --material-surface-hover: #223939;
+  --material-canopy: #a7c4c0;
+  --material-platinum: #e4eeec;
+  --text-primary: #ecf2f1;
+  --text-secondary: #c4d3d0;
+  --text-muted: #8aa09c;
+  --text-faint: #657b77;
+  --accent-gold: #dcb97e;
+  --accent-gold-strong: #e7cb9b;
+  --accent-gold-soft: rgb(220 185 126 / 12%);
+  --line: rgb(176 208 202 / 11%);
+  --line-soft: rgb(176 208 202 / 7.5%);
+  --line-strong: rgb(176 208 202 / 18.5%);
+  --node-understory: #5d7a78;
+  --node-note: #769996;
+  --node-canopy: #a3c2be;
+  --node-featured: #b8d1cd;
+  --node-moc: #c8dad7;
+  --node-source: #556d6b;
+  --node-core: #e9f2f0;
+  --domain-ai: #73b0b8;
+  --domain-engineering: #6d9da3;
+  --domain-learning: #7ea9a8;
+  --domain-health: #88b5a6;
+  --domain-overview: #97b0ac;
+  --domain-social: #a4b0ad;
+  --domain-humanities: #b7ad99;
+  --domain-business: #bfa98b;
+  --domain-finance: #c6ae87;
+  --edge-base: rgb(156 192 187 / 42%);
+  --edge-structure: rgb(188 218 214 / 54%);
+  --edge-hover: rgb(220 185 126 / 64%);
+  --edge-selected: rgb(220 185 126 / 70%);
+  --graph-label-primary: #a6bab7;
+  --graph-label-secondary: #8ba19d;
+  --graph-label-muted: #6c827e;
+  --graph-label-focus: #e2ecea;
+  --node-label-strong: #cde0dd;
+  --node-label-selected: #f3e9d6;
+  --node-label-stroke: #060b0b;
+}
+
+/* Warm ember: low-blue-light espresso charcoal, ivory-pewter stars, burnished copper focus. */
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="warm-ember"] {
+  --graph-field-deep: #0c0a08;
+  --graph-field-base: #120f0d;
+  --graph-field-raised: #181411;
+  --bg-deepest: #0c0a08;
+  --bg-primary: #14100e;
+  --bg-secondary: #1b1613;
+  --surface-control: rgb(24 20 17 / 97%);
+  --surface-panel: rgb(26 21 18 / 96%);
+  --surface-panel-strong: rgb(21 17 15 / 98.5%);
+  --material-surface-1: #1c1714;
+  --material-surface-2: #251e1a;
+  --material-surface-3: #2f2621;
+  --material-surface-hover: #3a2f29;
+  --material-canopy: #c6bbb2;
+  --material-platinum: #efe9e3;
+  --text-primary: #f2ece7;
+  --text-secondary: #d3c9c1;
+  --text-muted: #9f938a;
+  --text-faint: #7b7068;
+  --accent-gold: #e4ad74;
+  --accent-gold-strong: #eec394;
+  --accent-gold-soft: rgb(228 173 116 / 12.5%);
+  --line: rgb(216 198 184 / 11%);
+  --line-soft: rgb(216 198 184 / 7.5%);
+  --line-strong: rgb(216 198 184 / 19%);
+  --node-understory: #7c746f;
+  --node-note: #968d87;
+  --node-canopy: #bfb5ad;
+  --node-featured: #cfc6be;
+  --node-moc: #dad2cb;
+  --node-source: #6d645e;
+  --node-core: #f4eee8;
+  --domain-ai: #84a7c4;
+  --domain-engineering: #7d99b3;
+  --domain-learning: #8ea3b5;
+  --domain-health: #97aca9;
+  --domain-overview: #a8a5a3;
+  --domain-social: #b2a69f;
+  --domain-humanities: #c2aa93;
+  --domain-business: #caa484;
+  --domain-finance: #d1a77c;
+  --edge-base: rgb(194 180 169 / 40%);
+  --edge-structure: rgb(218 205 194 / 52%);
+  --edge-hover: rgb(228 173 116 / 65%);
+  --edge-selected: rgb(228 173 116 / 72%);
+  --graph-label-primary: #bdb2aa;
+  --graph-label-secondary: #9f938a;
+  --graph-label-muted: #7f746c;
+  --graph-label-focus: #efe8e1;
+  --node-label-strong: #dad0c8;
+  --node-label-selected: #f7e6d2;
+  --node-label-stroke: #0d0a09;
+}
+
+/* Pitch night: true OLED abyssal black with crisp platinum stars and pale moon-gold focus. */
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="pitch-night"] {
+  --graph-field-deep: #000000;
+  --graph-field-base: #020305;
+  --graph-field-raised: #080a0e;
+  --bg-deepest: #000000;
+  --bg-primary: #030407;
+  --bg-secondary: #090c11;
+  --surface-control: rgb(9 12 17 / 97%);
+  --surface-panel: rgb(10 13 18 / 96%);
+  --surface-panel-strong: rgb(7 9 13 / 98.5%);
+  --material-surface-1: #0b0f15;
+  --material-surface-2: #121821;
+  --material-surface-3: #19212d;
+  --material-surface-hover: #222c3b;
+  --material-canopy: #bccad6;
+  --material-platinum: #f2f5f8;
+  --text-primary: #f6f8fa;
+  --text-secondary: #d5dce3;
+  --text-muted: #9aa6b2;
+  --text-faint: #707d8a;
+  --accent-gold: #ebd6a3;
+  --accent-gold-strong: #f3e4be;
+  --accent-gold-soft: rgb(235 214 163 / 13%);
+  --line: rgb(210 222 234 / 13%);
+  --line-soft: rgb(210 222 234 / 8.5%);
+  --line-strong: rgb(210 222 234 / 22%);
+  --node-understory: #738496;
+  --node-note: #8fa3b6;
+  --node-canopy: #bcccd9;
+  --node-featured: #cfd9e2;
+  --node-moc: #dce3ea;
+  --node-source: #647584;
+  --node-core: #ffffff;
+  --domain-ai: #86b9ea;
+  --domain-engineering: #7da5d2;
+  --domain-learning: #91b3d7;
+  --domain-health: #a1bfd4;
+  --domain-overview: #aebecf;
+  --domain-social: #b8bdc7;
+  --domain-humanities: #c9beac;
+  --domain-business: #cfbc9f;
+  --domain-finance: #d5c09b;
+  --edge-base: rgb(188 206 222 / 46%);
+  --edge-structure: rgb(216 229 240 / 58%);
+  --edge-hover: rgb(235 214 163 / 68%);
+  --edge-selected: rgb(235 214 163 / 75%);
+  --graph-label-primary: #BCC6D0;
+  --graph-label-secondary: #9CA7B3;
+  --graph-label-muted: #7B8794;
+  --graph-label-focus: #F3F6F9;
+  --node-label-strong: #DEE5EC;
+  --node-label-selected: #FAF2DF;
+  --node-label-stroke: #000000;
+}
+
+/* Mist paper: blog light baseline (apricot paper, rose MOCs, amber path, teal ring). */
+.theme-light :is(.stf-view, .stf-atlas-host):is(:not([data-stf-skin]), [data-stf-theme="auto"]),
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="mist-paper"] {
   --graph-field-base: #fffdf8;
   --graph-field-raised: #fffaf5;
   --graph-field-deep: #f8eee5;
   --bg-primary: #fffaf5;
   --surface-control: #fffaf5;
+  --surface-panel: rgb(255 253 248 / 95%);
   --surface-panel-strong: #fffaf5;
   --material-surface-2: #f3e6df;
   --material-surface-hover: #ddcfd0;
+  --material-canopy: #55404a;
+  --material-platinum: #352839;
   --text-primary: #352839;
   --text-secondary: #55404a;
   --text-muted: #735967;
@@ -240,6 +492,7 @@
   --accent-gold: #98374a;
   --accent-gold-strong: #a03d47;
   --accent-gold-soft: rgb(152 55 74 / 10%);
+  --focus-ring: #155e73;
   --line: rgb(53 40 57 / 13%);
   --line-soft: rgb(53 40 57 / 8%);
   --line-strong: rgb(53 40 57 / 24%);
@@ -261,6 +514,7 @@
   --domain-humanities: #b65757;
   --domain-finance: #b37240;
   --domain-learning: #535d85;
+  --domain-source: #756478;
   --graph-label-primary: var(--text-primary);
   --graph-label-secondary: var(--text-secondary);
   --graph-label-muted: var(--text-muted);
@@ -274,6 +528,180 @@
   --edge-selected: rgb(173 107 36 / 82%);
   --edge-hover: rgb(21 94 115 / 62%);
   --shadow-panel: 0 18px 54px rgb(53 40 57 / 9%);
+}
+
+/* Xuan paper: warm Chinese rice paper, sumi & indigo ink, cinnabar seal focus. */
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="xuan-paper"] {
+  --graph-field-base: #f7f4ec;
+  --graph-field-raised: #f2eee3;
+  --graph-field-deep: #e8e2d3;
+  --bg-primary: #f2eee3;
+  --surface-control: #f4f0e6;
+  --surface-panel: rgb(247 244 236 / 95%);
+  --surface-panel-strong: #f5f1e7;
+  --material-surface-2: #e7e1d3;
+  --material-surface-hover: #d8d0bf;
+  --material-canopy: #454b4e;
+  --material-platinum: #232729;
+  --text-primary: #232729;
+  --text-secondary: #43494c;
+  --text-muted: #666c6f;
+  --text-faint: #787e80;
+  --accent-gold: #a63a32;
+  --accent-gold-strong: #8f2f28;
+  --accent-gold-soft: rgb(166 58 50 / 10.5%);
+  --focus-ring: #235754;
+  --line: rgb(38 42 44 / 13%);
+  --line-soft: rgb(38 42 44 / 8%);
+  --line-strong: rgb(38 42 44 / 23%);
+  --node-understory: #6b7d88;
+  --node-note: #435a6b;
+  --node-canopy: #2f4758;
+  --node-featured: #294152;
+  --node-moc: #a63a32;
+  --node-source: #77746d;
+  --node-core: #fff;
+  --node-selected: #235754;
+  --node-hover: #235754;
+  --domain-overview: #575c61;
+  --domain-ai: #365268;
+  --domain-engineering: #3f5866;
+  --domain-learning: #4c5d70;
+  --domain-health: #3f6862;
+  --domain-social: #6e5c63;
+  --domain-humanities: #944e45;
+  --domain-business: #985d40;
+  --domain-finance: #9a6d3c;
+  --domain-source: #77746d;
+  --graph-label-primary: var(--text-primary);
+  --graph-label-secondary: var(--text-secondary);
+  --graph-label-muted: var(--text-muted);
+  --graph-label-focus: var(--text-primary);
+  --node-label-strong: var(--text-primary);
+  --node-label-selected: var(--text-primary);
+  --node-label-stroke: var(--graph-field-base);
+  --edge-path: #9e472a;
+  --edge-base: rgb(56 76 90 / 18%);
+  --edge-structure: rgb(56 76 90 / 31%);
+  --edge-selected: rgb(158 71 42 / 82%);
+  --edge-hover: rgb(35 87 84 / 62%);
+  --shadow-panel: 0 18px 54px rgb(35 39 41 / 9%);
+}
+
+/* Titanium light: cool architectural white, precision slate & cobalt ink, bronze active route. */
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="titanium-light"] {
+  --graph-field-base: #f7f9fc;
+  --graph-field-raised: #f0f4f9;
+  --graph-field-deep: #e5ecf4;
+  --bg-primary: #f0f4f9;
+  --surface-control: #f2f6fb;
+  --surface-panel: rgb(247 249 252 / 95%);
+  --surface-panel-strong: #f3f6fb;
+  --material-surface-2: #e4ebf3;
+  --material-surface-hover: #d3dde9;
+  --material-canopy: #3b4b5e;
+  --material-platinum: #16202e;
+  --text-primary: #16202e;
+  --text-secondary: #39495c;
+  --text-muted: #5e6f84;
+  --text-faint: #738397;
+  --accent-gold: #24579c;
+  --accent-gold-strong: #1b4682;
+  --accent-gold-soft: rgb(36 87 156 / 10%);
+  --focus-ring: #165985;
+  --line: rgb(24 34 48 / 12%);
+  --line-soft: rgb(24 34 48 / 7.5%);
+  --line-strong: rgb(24 34 48 / 22%);
+  --node-understory: #6b829c;
+  --node-note: #3c5f85;
+  --node-canopy: #274c73;
+  --node-featured: #214469;
+  --node-moc: #24579c;
+  --node-source: #6f7c8c;
+  --node-core: #fff;
+  --node-selected: #165985;
+  --node-hover: #165985;
+  --domain-overview: #4d6278;
+  --domain-ai: #24568e;
+  --domain-engineering: #2f5b82;
+  --domain-learning: #435e88;
+  --domain-health: #356c78;
+  --domain-social: #615e7c;
+  --domain-humanities: #855b5c;
+  --domain-business: #8e6248;
+  --domain-finance: #8f6e42;
+  --domain-source: #6f7c8c;
+  --graph-label-primary: var(--text-primary);
+  --graph-label-secondary: var(--text-secondary);
+  --graph-label-muted: var(--text-muted);
+  --graph-label-focus: var(--text-primary);
+  --node-label-strong: var(--text-primary);
+  --node-label-selected: var(--text-primary);
+  --node-label-stroke: var(--graph-field-base);
+  --edge-path: #9e6320;
+  --edge-base: rgb(47 78 112 / 18%);
+  --edge-structure: rgb(47 78 112 / 31%);
+  --edge-selected: rgb(158 99 32 / 82%);
+  --edge-hover: rgb(22 89 133 / 62%);
+  --shadow-panel: 0 18px 54px rgb(22 32 46 / 8%);
+}
+
+/* Parchment: low-glare aged vellum, classical sepia & Prussian mineral ink, bronze route. */
+:is(.stf-view, .stf-atlas-host)[data-stf-skin="parchment"] {
+  --graph-field-base: #f2eadc;
+  --graph-field-raised: #ebe1cf;
+  --graph-field-deep: #e1d4bd;
+  --bg-primary: #ebe1cf;
+  --surface-control: #eee4d3;
+  --surface-panel: rgb(242 234 220 / 95%);
+  --surface-panel-strong: #eee4d3;
+  --material-surface-2: #e2d5bf;
+  --material-surface-hover: #d3c3a8;
+  --material-canopy: #4e3f33;
+  --material-platinum: #2c221a;
+  --text-primary: #2c221a;
+  --text-secondary: #4e3f33;
+  --text-muted: #6f5d4e;
+  --text-faint: #816f5f;
+  --accent-gold: #8c432b;
+  --accent-gold-strong: #763520;
+  --accent-gold-soft: rgb(140 67 43 / 10.5%);
+  --focus-ring: #215366;
+  --line: rgb(47 37 29 / 13.5%);
+  --line-soft: rgb(47 37 29 / 8.5%);
+  --line-strong: rgb(47 37 29 / 24%);
+  --node-understory: #6f7c84;
+  --node-note: #445d6e;
+  --node-canopy: #314b5e;
+  --node-featured: #2b4457;
+  --node-moc: #8c432b;
+  --node-source: #796d61;
+  --node-core: #fffaf0;
+  --node-selected: #215366;
+  --node-hover: #215366;
+  --domain-overview: #635852;
+  --domain-ai: #36546e;
+  --domain-engineering: #3e5b6b;
+  --domain-learning: #4e5973;
+  --domain-health: #436863;
+  --domain-social: #755660;
+  --domain-humanities: #944e40;
+  --domain-business: #985c39;
+  --domain-finance: #966a35;
+  --domain-source: #796d61;
+  --graph-label-primary: var(--text-primary);
+  --graph-label-secondary: var(--text-secondary);
+  --graph-label-muted: var(--text-muted);
+  --graph-label-focus: var(--text-primary);
+  --node-label-strong: var(--text-primary);
+  --node-label-selected: var(--text-primary);
+  --node-label-stroke: var(--graph-field-base);
+  --edge-path: #965a1e;
+  --edge-base: rgb(58 78 92 / 19%);
+  --edge-structure: rgb(58 78 92 / 32%);
+  --edge-selected: rgb(150 90 30 / 82%);
+  --edge-hover: rgb(33 83 102 / 62%);
+  --shadow-panel: 0 18px 54px rgb(44 34 26 / 9.5%);
 }
 .stf-view {
   container: stf-view / inline-size;
@@ -303,6 +731,8 @@
   align-items: center;
 }
 .stf-toolbar {
+  position: relative;
+  z-index: 20;
   padding: 12px clamp(12px, 2.2cqw, 32px);
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
@@ -362,10 +792,159 @@
   white-space: nowrap;
 }
 .stf-toolbar .stf-refresh { width: 34px; padding: 0; justify-content: center; }
-.stf-toolbar button:is([aria-expanded="true"],:hover) {
+.stf-toolbar > button:is([aria-expanded="true"],:hover),
+.stf-toolbar .stf-theme-switcher__trigger:is([aria-expanded="true"],:hover) {
   color: var(--accent-gold);
   background: var(--accent-gold-soft);
   border-color: var(--line-strong);
+}
+
+/* Blog-derived theme switcher, scoped locally to the graph toolbar. */
+.stf-theme-switcher {
+  position: relative;
+  z-index: 25;
+}
+.stf-toolbar .stf-theme-switcher__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  background: transparent;
+}
+.stf-toolbar .stf-theme-switcher__trigger::before {
+  content: none;
+  display: none;
+}
+.stf-theme-switcher__mark {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid color-mix(in srgb, var(--node-default) 72%, var(--line-strong));
+  border-radius: 50%;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 14%, transparent);
+}
+.stf-theme-switcher__mark::after {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--stf-mark-a, var(--graph-field-base)) 0 52%, var(--stf-mark-b, var(--accent-gold)) 54% 100%);
+  content: "";
+}
+.stf-theme-switcher__current {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stf-theme-switcher__chevron {
+  flex: none;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-muted);
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+.stf-theme-switcher__trigger[aria-expanded="true"] .stf-theme-switcher__chevron {
+  transform: rotate(180deg);
+}
+.stf-theme-switcher__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 244px;
+  max-height: min(440px, 72vh);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-panel-strong);
+  box-shadow: var(--shadow-panel);
+}
+.stf-theme-switcher__menu[hidden] {
+  display: none;
+}
+.stf-theme-switcher__group {
+  padding: 7px 9px 4px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stf-theme-switcher__group + .stf-theme-switcher__option {
+  margin-top: 1px;
+}
+.stf-toolbar .stf-theme-switcher__option {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 14px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  background: transparent;
+  text-align: left;
+  white-space: normal;
+}
+.stf-toolbar .stf-theme-switcher__option::before {
+  content: none;
+  display: none;
+}
+.stf-toolbar .stf-theme-switcher__option:is(:hover, :focus-visible) {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--material-surface-2) 82%, transparent);
+}
+.stf-toolbar .stf-theme-switcher__option[aria-selected="true"] {
+  color: var(--text-primary);
+  background: var(--accent-gold-soft);
+}
+.stf-theme-switcher__option-mark {
+  width: 18px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--stf-swatch-a, #0a0d12) 0 56%, var(--stf-swatch-b, #d8dcdf) 58% 100%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
+}
+.stf-theme-switcher__option[data-theme-option="adaptive"] .stf-theme-switcher__option-mark {
+  background: linear-gradient(135deg, var(--stf-host-bg, #1b222c) 0 56%, var(--stf-host-accent, #7f9bb8) 58% 100%);
+}
+.stf-theme-switcher__option-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.stf-theme-switcher__option-title {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+.stf-theme-switcher__option-sub {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stf-theme-switcher__check {
+  color: var(--accent-gold);
+  font-size: 12px;
+  opacity: 0;
+}
+.stf-theme-switcher__option[aria-selected="true"] .stf-theme-switcher__check {
+  opacity: 1;
 }
 @container stf-view (max-width: 690px) {
   .stf-search { order: 1; flex: 1 1 100%; }
@@ -374,6 +953,7 @@
 }
 @container stf-view (max-width: 465px) {
   .stf-brand { display: none; }
+  .stf-theme-switcher__current { display: none; }
   .stf-scope { padding-left: 0; border: 0; }
   .stf-toolbar .stf-status { order: 2; margin: 0; }
   .stf-identity { margin-right: auto; }
@@ -414,6 +994,9 @@
   box-shadow: none;
   height: auto;
   border: none;
+}
+.stf-atlas-host .pixi-graph__label.is-active {
+  color: var(--node-label-selected, var(--path-accent));
 }
 /* The layer keeps its geometry. Native inert also removes its focus targets. */
 .stf-atlas-host[data-show-titles="false"] .pixi-graph__labels {
@@ -924,7 +1507,7 @@
 
 /* Local line icons use the same ink as their accessible text labels. */
 .stf-view .stf-identity::before, .stf-search::before,
-.stf-toolbar button::before, .stf-network [data-glyph]::before,
+.stf-toolbar > button::before, .stf-network [data-glyph]::before,
 .stf-network .atlas-assembly-controls button::before {
   content: "";
   display: inline-block;
@@ -987,14 +1570,14 @@ dialog.stf-share {
   box-sizing: border-box;
   overflow: auto;
   background: var(--graph-field-raised);
-  color: var(--material-platinum);
+  color: var(--text-primary);
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   padding: clamp(12px, 3vw, 24px);
   font: 13px/1.5 var(--font-sans);
   margin: auto;
 }
-.stf-share::backdrop { background: #030608bc; }
+.stf-share::backdrop { background: rgb(3 6 8 / 68%); }
 dialog.stf-sound-prompt { width: min(380px, 92vw); }
 .stf-sound-prompt strong { font-size: 16px; }
 .stf-sound-prompt footer { margin-top: 18px; }
@@ -1011,7 +1594,7 @@ dialog.stf-sound-prompt { width: min(380px, 92vw); }
 .stf-share label { gap: 5px; cursor: pointer; }
 .stf-share :is(button,input[type=text]) {
   font: 13px var(--font-sans);
-  color: var(--material-platinum);
+  color: var(--text-primary);
   background: var(--material-surface-2);
   border: 1px solid var(--line-strong);
   border-radius: 5px;
@@ -1021,9 +1604,9 @@ dialog.stf-sound-prompt { width: min(380px, 92vw); }
 }
 .stf-share input[type=text] { width: 155px; }
 .stf-share button:enabled:hover { color: var(--accent-gold); cursor: pointer; }
-.stf-share button.stf-share-save:enabled { color: #11171e; background: var(--accent-gold); }
+.stf-share button.stf-share-save:enabled { color: var(--graph-field-base); background: var(--accent-gold); }
 .stf-share button:disabled { opacity: .5; }
-.stf-share p { margin-block: 10px; color: var(--material-canopy); font-size: 12px; }
+.stf-share p { margin-block: 10px; color: var(--text-secondary); font-size: 12px; }
 .stf-share [role=status] { color: var(--accent-gold); }
 .stf-share-stage { background: var(--graph-field-base); margin: 16px 0; }
 .stf-share-stage :is(video,canvas) { display: block; width: 100%; max-height: 52vh; object-fit: contain; }
