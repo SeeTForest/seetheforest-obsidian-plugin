@@ -1,8 +1,8 @@
 # See the Forest Atlas for Obsidian
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup.png">
-  <img src="docs/brand/on-light/lockup.svg" width="300" alt="Atlas · See the Forest">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SeeTForest/seetheforest-obsidian-plugin/main/docs/brand/lockup.png">
+  <img src="https://raw.githubusercontent.com/SeeTForest/seetheforest-obsidian-plugin/main/docs/brand/on-light/lockup.svg" width="300" alt="Atlas · See the Forest">
 </picture>
 
 Explore your notes as an interactive knowledge constellation, directly inside
